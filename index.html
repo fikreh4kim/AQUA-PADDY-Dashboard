@@ -144,38 +144,55 @@ canvas{width:100%;height:48px;display:block}
     </div>
   </header>
 
-  <section class="panel config">
-    <div class="section-head"><div class="section-title">Blynk REST API · Connection Settings</div><span class="eyebrow">LIVE / DEMO SOURCE SELECTOR</span></div>
-    <div class="config-grid">
-      <div class="field"><label for="serverUrl">Blynk API Base URL</label><input id="serverUrl" type="url" value="https://blynk.cloud/external/api" spellcheck="false"><div class="field-hint">Default: https://blynk.cloud/external/api</div></div>
-      <div class="field"><label for="authToken">Device Auth Token</label><div class="inline"><input id="authToken" type="password" placeholder="Paste regenerated device token" autocomplete="off"><button id="revealToken" class="btn small" type="button">Show</button></div><div class="field-hint">Kept in page memory only; not saved to browser storage.</div></div>
-      <div class="field"><label for="pollInterval">Polling Interval</label><select id="pollInterval"><option value="2000">2 seconds</option><option value="5000" selected>5 seconds</option><option value="10000">10 seconds</option></select><div class="field-hint">Avoid overly frequent polling.</div></div>
-      <div class="config-actions"><button id="liveBtn" class="btn green">Connect Live</button><button id="syncBtn" class="btn">Force Sync</button><button id="pollBtn" class="btn">Pause Sync</button></div>
+<section class="panel config">
+  <div class="section-head">
+    <div class="section-title">Cloudflare Worker · Connection Settings</div>
+    <span class="eyebrow">LIVE / DEMO SOURCE SELECTOR</span>
+  </div>
+
+  <div class="config-grid">
+    <div class="field">
+      <label for="workerUrl">Worker API URL</label>
+      <input id="workerUrl" type="url"
+        value="https://aqua-paddy-api.fikreh4kim.workers.dev"
+        spellcheck="false">
+      <div class="field-hint">Cloudflare Worker API endpoint.</div>
     </div>
-    <div class="security-note"><b>Security:</b> A REST API token used in browser-side HTML can be inspected by anyone with access to the page. Use a regenerated token, restrict access to the dashboard, and do not publish this file with a real token embedded. Some Blynk deployments may block browser requests through CORS; if so, the browser cannot bypass that restriction and a small server-side proxy is required.</div>
-  </section>
 
-  <div id="alertBanner" class="alert-banner" role="alert"><span id="alertText">SYSTEM ATTENTION</span><span id="alertHint" class="eyebrow">INFERRED FROM AVAILABLE TELEMETRY</span></div>
+    <div class="field">
+      <label for="accessKey">Dashboard Access Key</label>
+      <div class="inline">
+        <input id="accessKey" type="password"
+          placeholder="Enter dashboard access key"
+          autocomplete="off">
+        <button id="revealToken" class="btn small" type="button">Show</button>
+      </div>
+      <div class="field-hint">Kept in page memory only. Not saved to browser storage.</div>
+    </div>
 
-  <section class="metrics">
-    <article id="tempCard" class="metric-card">
-      <div class="card-head"><span class="card-name">Water Temperature</span><span class="chip">V0 · DS18B20</span></div>
-      <div class="gauge-row"><div class="gauge"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="50"/><circle id="tempArc" class="arc" cx="60" cy="60" r="50"/></svg><div class="gauge-center"><span id="tempVal" class="gauge-value">--</span><span class="gauge-unit">°C</span></div></div>
-      <div class="metric-detail"><span id="tempTag" class="tag info">Awaiting V0</span><div class="note">Thermal demand ON above <b>32.0°C</b>; OFF at or below <b>30.0°C</b>. Hysteresis retains its previous state between thresholds.</div></div></div>
-      <div class="spark"><div class="spark-head"><span>TEMPERATURE TREND</span><span id="tempRange">MIN -- / MAX --</span></div><canvas id="tempChart" width="520" height="70"></canvas></div>
-    </article>
-    <article id="gapCard" class="metric-card">
-      <div class="card-head"><span class="card-name">Reservoir Water Gap</span><span class="chip">V1 · HC-SR04</span></div>
-      <div class="tank-wrap"><div class="tank"><div id="tankWater" class="water"></div><div class="cutoff"><span>19.5 cm LIMIT</span></div></div><div class="metric-detail"><div style="font-size:1.8rem;font-weight:950"><span id="gapVal">--</span> <span style="font-size:.85rem;color:var(--muted)">cm</span></div><span id="gapTag" class="tag info">Awaiting V1</span><div class="note">Distance from ultrasonic sensor to water surface. Safe when gap is ≤ <b>19.5 cm</b>.</div></div></div>
-      <div class="spark"><div class="spark-head"><span>WATER GAP TREND</span><span id="gapRange">MIN -- / MAX --</span></div><canvas id="gapChart" width="520" height="70"></canvas></div>
-    </article>
-    <article id="soilCard" class="metric-card">
-      <div class="card-head"><span class="card-name">Polybag Soil Moisture</span><span class="chip">V2 · GPIO35</span></div>
-      <div class="gauge-row"><div class="gauge"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="50"/><circle id="soilArc" class="arc" cx="60" cy="60" r="50"/></svg><div class="gauge-center"><span id="soilVal" class="gauge-value">--</span><span class="gauge-unit">% MOISTURE</span></div></div>
-      <div class="metric-detail"><span id="soilTag" class="tag info">Awaiting V2</span><div class="note">Auto irrigation demand starts below <b>20%</b> and clears at or above <b>35%</b>. Soil-only run cap: <b>30 s</b>; cooldown: <b>5 min</b>.</div></div></div>
-      <div class="spark"><div class="spark-head"><span>SOIL MOISTURE TREND</span><span id="soilRange">MIN -- / MAX --</span></div><canvas id="soilChart" width="520" height="70"></canvas></div>
-    </article>
-  </section>
+    <div class="field">
+      <label for="pollInterval">Polling Interval</label>
+      <select id="pollInterval">
+        <option value="2000">2 seconds</option>
+        <option value="5000" selected>5 seconds</option>
+        <option value="10000">10 seconds</option>
+      </select>
+      <div class="field-hint">Avoid overly frequent polling.</div>
+    </div>
+
+    <div class="config-actions">
+      <button id="liveBtn" class="btn green">Connect Live</button>
+      <button id="syncBtn" class="btn">Force Sync</button>
+      <button id="pollBtn" class="btn">Pause Sync</button>
+    </div>
+  </div>
+
+  <div class="security-note">
+    <b>Security:</b> Blynk Auth Token is stored securely in Cloudflare Worker Secrets.
+    This dashboard uses a separate Dashboard Access Key to authorize requests.
+    Never publish your access key or Blynk Auth Token in public HTML or JavaScript.
+  </div>
+</section>
 
   <section class="lower-grid">
     <article class="section-card">
@@ -449,77 +466,234 @@ function setAge(){
 
 /* Blynk External REST API helpers. Blynk get endpoint commonly returns
    a JSON array containing the pin value. */
-function credentials(){
-  const base=$("serverUrl").value.trim().replace(/\/+$/,"");
-  const token=$("authToken").value.trim();
-  if(!base||!token)throw new Error("Enter the Blynk API base URL and device Auth Token.");
-  return {base,token};
+/* ============================================================
+   CLOUDFLARE WORKER API
+   GET  /api/telemetry
+   POST /api/mode
+
+   Blynk Auth Token remains inside Cloudflare Worker Secrets.
+   Dashboard Access Key is held in page memory only.
+   ============================================================ */
+
+function credentials() {
+  const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+  const key = $("accessKey").value.trim();
+
+  if (!base) throw new Error("Enter the Cloudflare Worker URL.");
+  if (!key) throw new Error("Enter the Dashboard Access Key.");
+
+  return { base, key };
 }
-async function apiRequest(url){
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),9000);
-  try{
-    const response=await fetch(url,{method:"GET",cache:"no-store",signal:controller.signal,mode:"cors"});
-    if(!response.ok)throw new Error("HTTP "+response.status+" from Blynk API");
-    return await response.text();
-  }catch(err){
-    if(err.name==="AbortError")throw new Error("Request timed out after 9 seconds.");
-    if(err instanceof TypeError)throw new Error("Network/CORS error. Check the API URL, internet connection and whether Blynk permits browser-origin requests. A CORS restriction needs a server-side proxy; it cannot be fixed in client HTML.");
+
+async function apiRequest(path, options = {}) {
+  const { base, key } = credentials();
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+
+  try {
+    const response = await fetch(base + path, {
+      ...options,
+      cache: "no-store",
+      signal: controller.signal,
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+
+    const raw = await response.text();
+
+    let payload = {};
+    try {
+      payload = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error("Worker returned an invalid response.");
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("Unauthorized: incorrect Dashboard Access Key.");
+      }
+
+      if (response.status === 403) {
+        throw new Error("Access forbidden. Check Worker origin settings.");
+      }
+
+      if (response.status === 502) {
+        throw new Error("Blynk service error. Check Worker and Blynk connection.");
+      }
+
+      throw new Error(
+        payload.error || "Worker HTTP error " + response.status
+      );
+    }
+
+    if (payload.success === false) {
+      throw new Error(payload.error || "Worker request failed.");
+    }
+
+    return payload;
+
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error("Worker request timed out.");
+    }
+
+    if (err instanceof TypeError) {
+      throw new Error(
+        "Network/CORS error. Check Worker URL and internet connection."
+      );
+    }
+
     throw err;
-  }finally{clearTimeout(timeout)}
-}
-async function getPin(base,token,pin){
-  const url=base+"/get?token="+encodeURIComponent(token)+"&"+encodeURIComponent(pin);
-  const raw=(await apiRequest(url)).trim();
-  let value=raw;
-  try{value=JSON.parse(raw)}catch(e){}
-  const n=numberOrNull(value);
-  if(n===null)throw new Error("No numeric value returned for "+pin+" (response: "+raw.slice(0,80)+")");
-  return n;
-}
-async function readAll(){
-  const {base,token}=credentials();
-  const pins=await Promise.all(["V0","V1","V2","V3","V4"].map(pin=>getPin(base,token,pin)));
-  return {v0:pins[0],v1:pins[1],v2:pins[2],v3:pins[3],v4:pins[4]};
-}
-async function writeMode(value){
-  if(mode!=="live"){log("Mode command disabled outside LIVE mode.","warn");return}
-  let c;
-  try{c=credentials()}catch(e){log(e.message,"error");return}
-  $("btnAuto").disabled=$("btnManual").disabled=true;
-  try{
-    const url=c.base+"/update?token="+encodeURIComponent(c.token)+"&V3="+encodeURIComponent(value);
-    await apiRequest(url);
-    log("REST API command submitted: V3 = "+value+" ("+(value?"MANUAL":"AUTO")+"). Waiting for device feedback.","warn");
-    await syncLive();
-  }catch(err){log("Mode command failed: "+err.message,"error")}
-  finally{$("btnAuto").disabled=false;$("btnManual").disabled=false}
-}
-async function syncLive(){
-  if(mode!=="live"||inFlight)return;
-  inFlight=true;
-  $("syncBtn").disabled=true;
-  try{
-    const values=await readAll();
-    lastSuccessAt=Date.now();
-    setConnection("live","BLYNK REST · LIVE");
-    render(values,"LIVE");
-    $("lastSyncClock");
-  }catch(err){
-    setConnection("bad","LIVE LINK ERROR");
-    log("REST API sync failed: "+err.message,"error");
-    $("pumpState").textContent="DATA ERROR";
-    $("pumpSub").textContent="Latest read failed; last displayed values may be stale";
-  }finally{
-    inFlight=false;$("syncBtn").disabled=false;
+
+  } finally {
+    clearTimeout(timeout);
   }
 }
-function restartPolling(){
-  if(pollTimer)clearInterval(pollTimer);
-  pollTimer=null;
-  if(mode==="live"&&pollActive){
+
+async function readAll() {
+  const payload = await apiRequest("/api/telemetry");
+
+  const telemetry = payload.telemetry;
+
+  if (!telemetry || typeof telemetry !== "object") {
+    throw new Error("Worker response does not contain telemetry data.");
+  }
+
+  const values = {
+    v0: numberOrNull(telemetry.V0),
+    v1: numberOrNull(telemetry.V1),
+    v2: numberOrNull(telemetry.V2),
+    v3: numberOrNull(telemetry.V3),
+    v4: numberOrNull(telemetry.V4)
+  };
+
+  for (const pin of ["v0", "v1", "v2", "v3", "v4"]) {
+    if (values[pin] === null) {
+      throw new Error("Invalid or missing telemetry value: " + pin.toUpperCase());
+    }
+  }
+
+  return values;
+}
+
+async function writeMode(value) {
+  if (mode !== "live") {
+    log("Mode command disabled outside LIVE mode.", "warn");
+    return;
+  }
+
+  if (inFlight) {
+    log("Please wait for the current telemetry request.", "warn");
+    return;
+  }
+
+  $("btnAuto").disabled = true;
+  $("btnManual").disabled = true;
+
+  try {
+    log(
+      "Sending mode command: V3 = " + value +
+      " (" + (value ? "MANUAL" : "AUTO") + ").",
+      "warn"
+    );
+
+    await apiRequest("/api/mode", {
+      method: "POST",
+      body: JSON.stringify({ mode: value })
+    });
+
+    log("Command accepted by Worker. Waiting for V3 read-back verification.", "warn");
+
+    // Allow the Blynk datastream time to update.
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    const deadline = Date.now() + 8000;
+    let verified = false;
+
+    while (Date.now() < deadline) {
+      if (inFlight) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+        continue;
+      }
+
+      const values = await readAll();
+
+      lastSuccessAt = Date.now();
+      render(values, "LIVE");
+
+      if (values.v3 === value) {
+        verified = true;
+        break;
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    if (verified) {
+      log(
+        "V3 read-back verified: " +
+        (value ? "MANUAL" : "AUTO") + " mode.",
+        "good"
+      );
+    } else {
+      log(
+        "Command was submitted, but V3 read-back did not confirm the requested mode. Check the ESP32/Blynk connection.",
+        "warn"
+      );
+    }
+
+  } catch (err) {
+    log("Mode command failed: " + err.message, "error");
+
+  } finally {
+    $("btnAuto").disabled = false;
+    $("btnManual").disabled = false;
+  }
+}
+
+async function syncLive() {
+  if (mode !== "live" || inFlight) return;
+
+  inFlight = true;
+  $("syncBtn").disabled = true;
+
+  try {
+    const values = await readAll();
+
+    lastSuccessAt = Date.now();
+
+    setConnection("live", "CLOUDFLARE · LIVE");
+    render(values, "LIVE");
+
+  } catch (err) {
+    setConnection("bad", "LIVE LINK ERROR");
+    log("Live sync failed: " + err.message, "error");
+
+    $("pumpState").textContent = "DATA ERROR";
+    $("pumpSub").textContent =
+      "Latest read failed; last displayed values may be stale";
+
+  } finally {
+    inFlight = false;
+    $("syncBtn").disabled = false;
+  }
+}
+
+function restartPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+
+  if (mode === "live" && pollActive) {
     syncLive();
-    pollTimer=setInterval(syncLive,Number($("pollInterval").value)||5000);
+
+    pollTimer = setInterval(
+      syncLive,
+      Number($("pollInterval").value) || 5000
+    );
   }
 }
 
@@ -631,56 +805,72 @@ function switchToDemo(){
   $("btnManual").onclick=()=>{demo.mode=1;log("DEMO: MANUAL mode selected. Pump output still obeys water-safety interlock.","warn");stepDemo()};
   startDemo();log("Dashboard running in DEMO mode. No Blynk device is being controlled.","warn");
 }
-function switchToLive(){
-  mode="live";
-  if(demoTimer)clearInterval(demoTimer);demoTimer=null;
-  $("demoBtn").textContent="▶ Demo: OFF";$("demoBtn").className="btn";
-  $("liveBtn").textContent="LIVE CONNECTED";
-  $("btnAuto").onclick=()=>writeMode(0);$("btnManual").onclick=()=>writeMode(1);
-  $("btnAuto").disabled=false;$("btnManual").disabled=false;
-  $("cooldownVal").textContent="NOT REPORTED";$("runtimeVal").textContent="NOT REPORTED";$("soilProtectVal").textContent="NOT REPORTED";
-  $("sourceState").textContent="LIVE";$("deviceState").textContent="WAITING";
-  restartPolling();
+function switchToLive() {
+  mode = "live";
+
+  if (demoTimer) clearInterval(demoTimer);
+  demoTimer = null;
+
+  $("demoBtn").textContent = "▶ Demo: OFF";
+  $("demoBtn").className = "btn";
+  $("liveBtn").textContent = "Connect Live";
+
+  $("btnAuto").onclick = () => writeMode(0);
+  $("btnManual").onclick = () => writeMode(1);
+
+  $("btnAuto").disabled = false;
+  $("btnManual").disabled = false;
+
+  $("cooldownVal").textContent = "NOT REPORTED";
+  $("runtimeVal").textContent = "NOT REPORTED";
+  $("soilProtectVal").textContent = "NOT REPORTED";
+
+  $("sourceState").textContent = "LIVE";
+  $("deviceState").textContent = "WAITING";
+
+  setConnection("", "LIVE NOT CONNECTED");
+
+  log(
+    "LIVE mode selected. Enter Dashboard Access Key and connect to Cloudflare Worker.",
+    "warn"
+  );
 }
-function switchMode(){
-  if(mode==="demo"){
-    mode="live";
-    $("demoBtn").textContent="▶ Demo: OFF";$("demoBtn").className="btn";
-    if(demoTimer)clearInterval(demoTimer);demoTimer=null;
-    $("btnAuto").onclick=()=>writeMode(0);$("btnManual").onclick=()=>writeMode(1);
-    log("Switched to LIVE mode. Enter/verify credentials and connect to Blynk.","warn");
-    setConnection("","LIVE NOT CONNECTED");
-    $("liveBtn").textContent="Connect Live";
-  }else switchToDemo();
+
+function switchMode() {
+  if (mode === "demo") {
+    switchToLive();
+  } else {
+    switchToDemo();
+  }
 }
 function updateClock(){
   $("footerClock").textContent=new Date().toLocaleString();
   setAge();
 }
 $("demoBtn").addEventListener("click",switchMode);
-$("liveBtn").addEventListener("click",()=>{
-  if(mode!=="live"){
-    mode="live";if(demoTimer)clearInterval(demoTimer);demoTimer=null;
-    $("demoBtn").textContent="▶ Demo: OFF";$("demoBtn").className="btn";
-    $("btnAuto").onclick=()=>writeMode(0);$("btnManual").onclick=()=>writeMode(1);
+$("liveBtn").addEventListener("click", () => {
+  try {
+    credentials();
+
+    if (mode !== "live") {
+      switchToLive();
+    }
+
+    log("Connecting to Cloudflare Worker...", "warn");
+    restartPolling();
+
+  } catch (err) {
+    log(err.message, "error");
+    setConnection("bad", "CONNECTION REQUIRED");
   }
-  log("Connecting to Blynk REST API...","warn");restartPolling();
 });
-$("syncBtn").addEventListener("click",()=>mode==="live"?syncLive():stepDemo());
-$("pollBtn").addEventListener("click",()=>{
-  pollActive=!pollActive;$("pollBtn").textContent=pollActive?"Pause Sync":"Resume Sync";
-  if(mode==="live")restartPolling();
-  log(pollActive?"Live polling resumed.":"Live polling paused.","warn");
-});
-$("pollInterval").addEventListener("change",restartPolling);
-$("soundBtn").addEventListener("click",()=>{
-  soundEnabled=!soundEnabled;$("soundBtn").textContent=soundEnabled?"♪ Sound: ON":"♪ Sound: OFF";
-  $("soundBtn").className=soundEnabled?"btn amber":"btn";
-  if(soundEnabled)tone();
-});
-$("revealToken").addEventListener("click",()=>{
-  const input=$("authToken"),show=input.type==="password";input.type=show?"text":"password";
-  $("revealToken").textContent=show?"Hide":"Show";
+
+$("revealToken").addEventListener("click", () => {
+  const input = $("accessKey");
+  const show = input.type === "password";
+
+  input.type = show ? "text" : "password";
+  $("revealToken").textContent = show ? "Hide" : "Show";
 });
 $("scenarioBtn").addEventListener("click",applyScenario);
 $("resetDemoBtn").addEventListener("click",()=>{
