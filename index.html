@@ -189,8 +189,8 @@ canvas{width:100%;height:48px;display:block}
 
   <div class="security-note">
     <b>Security:</b> Blynk Auth Token is stored securely in Cloudflare Worker Secrets.
-    This dashboard uses a separate Dashboard Access Key to authorize requests.
-    Never publish your access key or Blynk Auth Token in public HTML or JavaScript.
+    Enter either the full-control <b>Dashboard Access Key</b> or a read-only <b>Lecturer Access Key</b>.
+    Read-only keys can view live telemetry (V0–V4) while pump mode controls remain locked.
   </div>
 </section>
 
@@ -231,7 +231,7 @@ canvas{width:100%;height:48px;display:block}
     </article>
 
     <article class="section-card">
-      <div class="section-head"><span class="section-title">Operating Mode</span><span class="chip">V3 · READ / WRITE</span></div>
+      <div class="section-head"><span class="section-title">Operating Mode</span><span id="v3Chip" class="chip">V3 · READ / WRITE</span></div>
       <div id="modeHeadline" style="font-size:1.45rem;font-weight:950">AUTO MODE</div>
       <div id="modeDesc" class="note" style="margin-top:5px">Autonomous temperature and soil control.</div>
       <div class="mode-switch"><button id="btnAuto" class="mode-btn active-auto">AUTO · 0</button><button id="btnManual" class="mode-btn">MANUAL · 1</button></div>
@@ -310,6 +310,8 @@ const CFG = Object.freeze({
 const $ = id => document.getElementById(id);
 const history = {temp:[], gap:[], soil:[]};
 let mode = "demo";                 // start safely in demo, no API calls until Live selected
+let accessRole = "control";        // "control" (full access) or "readonly" (lecturer access)
+let lastLoggedRole = "";
 let demoTimer = null;
 let pollTimer = null;
 let pollActive = true;
@@ -444,10 +446,15 @@ function render(data,source){
   const pumpOn=pumpValue===null?null:pumpValue===1;
   $("modeHeadline").textContent=manual===null?"MODE UNKNOWN":manual?"MANUAL OVERRIDE":"AUTO MODE";
   $("modeDesc").textContent=manual===null?"Waiting for valid V3 data":manual?"Manual mode selected; ESP32 safety interlocks remain authoritative":"Autonomous temperature and soil control selected";
+  const isReadOnly=live&&accessRole==="readonly";
   $("btnAuto").className="mode-btn"+(manual===false?" active-auto":"");
   $("btnManual").className="mode-btn"+(manual===true?" active-manual":"");
-  $("btnAuto").disabled=false;
-  $("btnManual").disabled=false;
+  $("btnAuto").disabled=isReadOnly;
+  $("btnManual").disabled=isReadOnly;
+  $("v3Chip").textContent=isReadOnly?"V3 · READ-ONLY":"V3 · READ / WRITE";
+  $("modeNotice").textContent=isReadOnly
+    ?"READ-ONLY ACCESS: Signed in with Lecturer Access Key. Telemetry monitoring is active; pump mode controls (AUTO / MANUAL) are locked."
+    :"Mode commands write to V3. V4 remains read-only pump feedback. Water safety interlock takes priority over manual operation.";
   if(pumpOn===null){
     $("pumpState").textContent="UNKNOWN";$("pumpSub").textContent="No valid V4 feedback";setTag("pumpTag","AWAITING V4","info");$("impeller").classList.remove("running");
   }else if(pumpOn){
@@ -577,6 +584,8 @@ async function apiRequest(path, options = {}) {
 async function readAll() {
   const payload = await apiRequest("/api/telemetry");
 
+  accessRole = payload.role === "readonly" ? "readonly" : "control";
+
   const telemetry = payload.telemetry;
 
   if (!telemetry || typeof telemetry !== "object") {
@@ -603,6 +612,11 @@ async function readAll() {
 async function writeMode(value) {
   if (mode !== "live") {
     log("Mode command disabled outside LIVE mode.", "warn");
+    return;
+  }
+
+  if (accessRole === "readonly") {
+    log("Read-only access: pump mode switching is disabled for this access key.", "warn");
     return;
   }
 
@@ -670,8 +684,9 @@ async function writeMode(value) {
     log("Mode command failed: " + err.message, "error");
 
   } finally {
-    $("btnAuto").disabled = false;
-    $("btnManual").disabled = false;
+    const isReadOnly = mode === "live" && accessRole === "readonly";
+    $("btnAuto").disabled = isReadOnly;
+    $("btnManual").disabled = isReadOnly;
   }
 }
 
@@ -686,7 +701,16 @@ async function syncLive() {
 
     lastSuccessAt = Date.now();
 
-    setConnection("live", "CLOUDFLARE · LIVE");
+    if (lastLoggedRole !== accessRole) {
+      lastLoggedRole = accessRole;
+      if (accessRole === "readonly") {
+        log("Connected with READ-ONLY Lecturer Access Key. Pump mode controls are locked.", "warn");
+      } else {
+        log("Connected with FULL CONTROL Access Key. Telemetry and pump controls active.", "good");
+      }
+    }
+
+    setConnection("live", accessRole === "readonly" ? "CLOUDFLARE · READ-ONLY" : "CLOUDFLARE · LIVE");
     render(values, "LIVE");
 
   } catch (err) {
@@ -815,7 +839,7 @@ function startDemo(){
   stepDemo();
 }
 function switchToDemo(){
-  mode="demo";lastSuccessAt=0;
+  mode="demo";lastSuccessAt=0;accessRole="control";lastLoggedRole="";
   if(pollTimer)clearInterval(pollTimer);pollTimer=null;
   if(demoTimer)clearInterval(demoTimer);demoTimer=null;
   $("demoBtn").textContent="▶ Demo: ON";$("demoBtn").className="btn cyan";
@@ -827,6 +851,8 @@ function switchToDemo(){
 }
 function switchToLive() {
   mode = "live";
+  accessRole = "control";
+  lastLoggedRole = "";
 
   if (demoTimer) clearInterval(demoTimer);
   demoTimer = null;
