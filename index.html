@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AQUA-PADDY v2.3 // IoT Reticulation Command Center</title>
+  <title>AQUA-PADDY v2.4 // IoT Reticulation Command Center</title>
   <style>
     :root {
       --bg-0: #040908;
@@ -131,6 +131,30 @@
       border: 1px solid var(--border);
     }
 
+    .role-badge {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: rgba(6, 16, 14, 0.75);
+      color: var(--muted);
+    }
+
+    .role-badge.control {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .role-badge.readonly {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
     .pulse-dot {
       width: 9px;
       height: 9px;
@@ -187,6 +211,12 @@
       font-weight: 700;
     }
 
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     .field input, .field select {
       width: 100%;
       padding: 9px 12px;
@@ -198,6 +228,28 @@
       font-size: 0.82rem;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input.with-eye {
+      padding-right: 42px;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .eye-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
     }
 
     .field input:focus, .field select:focus {
@@ -225,9 +277,14 @@
       transition: all 0.18s ease;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       border-color: var(--border-bright);
       transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-emerald {
@@ -580,6 +637,12 @@
       text-align: center;
     }
 
+    .mode-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
     .mode-btn.selected-auto {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(6, 182, 212, 0.2));
       border-color: #34d399;
@@ -592,6 +655,48 @@
       border-color: #fbbf24;
       color: #fef3c7;
       box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+    }
+
+    .readonly-notice {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .readonly-notice.visible {
+      display: block;
+    }
+
+    /* SAFEGUARD PINS MINI-GRID (V5-V7) */
+    .safeguard-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sg-pill {
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(4, 11, 10, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.7rem;
+      text-align: center;
+    }
+
+    .sg-pill span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.62rem;
     }
 
     /* PRIORITY PIPELINE */
@@ -664,11 +769,12 @@
         <div class="brand-emblem" aria-hidden="true">&#127806;</div>
         <div>
           <h1>AQUA-PADDY // RETICULATION COMMAND CENTER</h1>
-          <p>ESP32-WROOM-32 &bull; FIRMWARE v2.3 &bull; BLYNK CLOUD TELEMETRY</p>
+          <p>ESP32-WROOM-32 &bull; FIRMWARE v2.4 &bull; CLOUDFLARE WORKER GATEWAY</p>
         </div>
       </div>
 
       <div class="top-badges">
+        <span id="roleBadge" class="role-badge">ACCESS: UNVERIFIED</span>
         <button id="soundBtn" class="btn" type="button" title="Toggle Web Audio Alert Chimes">Sound Alerts: OFF</button>
         <button id="demoBtn" class="btn" type="button" title="Simulate live sensor swings without hardware">Demo Sim: OFF</button>
         <div class="pill">
@@ -679,14 +785,17 @@
     </header>
 
     <!-- CONNECTION CONFIG -->
-    <section class="config-panel" aria-label="Blynk Cloud Configuration">
+    <section class="config-panel" aria-label="Cloudflare Worker Gateway Configuration">
       <div class="field">
-        <label for="serverUrl">Blynk REST API Endpoint</label>
-        <input id="serverUrl" type="text" value="https://blynk.cloud/external/api" />
+        <label for="workerUrl">Cloudflare Worker API URL</label>
+        <input id="workerUrl" type="text" placeholder="https://aqua-paddy-api.your-subdomain.workers.dev" />
       </div>
       <div class="field">
-        <label for="authToken">Device Auth Token</label>
-        <input id="authToken" type="text" value="-e_xYX78LA0GKKaALs5-6cGZ9XuPNCLK" />
+        <label for="accessKey">Dashboard Access Key (Admin / Lecturer)</label>
+        <div class="input-wrap">
+          <input id="accessKey" class="with-eye" type="password" placeholder="Masukkan DASHBOARD_ACCESS_KEY atau LECTURER_ACCESS_KEY" />
+          <button id="toggleKeyBtn" class="eye-btn" type="button" title="Tunjuk/Sembunyi Kunci">SHOW</button>
+        </div>
       </div>
       <div class="field">
         <label for="pollInterval">Telemetry Rate</label>
@@ -698,7 +807,7 @@
       </div>
       <div class="btn-group">
         <button id="pollToggleBtn" class="btn btn-emerald" type="button">Live Sync: ON</button>
-        <button id="syncNowBtn" class="btn" type="button">Force Sync</button>
+        <button id="syncNowBtn" class="btn" type="button">Connect / Sync</button>
       </div>
     </section>
 
@@ -839,13 +948,20 @@
 
         <div id="pumpTag" class="status-tag tag-info">Standby</div>
         <div id="lastSyncClock" class="threshold-note" style="margin-top:8px; font-family:monospace;">Last packet: --</div>
+
+        <!-- Optional Safeguard Telemetry V5-V7 -->
+        <div class="safeguard-row">
+          <div class="sg-pill"><span>V5 SAFE</span><strong id="valV5">--</strong></div>
+          <div class="sg-pill"><span>V6 SAFE</span><strong id="valV6">--</strong></div>
+          <div class="sg-pill"><span>V7 SAFE</span><strong id="valV7">--</strong></div>
+        </div>
       </article>
 
       <!-- OPERATING MODE (V3) -->
       <article class="glass-card">
         <div class="card-header">
           <span class="card-label">Control Mode Override</span>
-          <span class="vpin-chip">V3 &bull; WRITE</span>
+          <span class="vpin-chip">V3 &bull; POST /api/mode</span>
         </div>
 
         <div style="font-size:1.5rem; font-weight:800;" id="modeHeadline">AUTO MODE</div>
@@ -858,6 +974,10 @@
           <button id="btnManual" class="mode-btn" type="button">MANUAL (1)</button>
         </div>
 
+        <div id="readonlyNotice" class="readonly-notice">
+          Mod Baca-Sahaja (Pensyarah): Kawalan pam V3 dinyahaktifkan oleh dasar keselamatan Worker.
+        </div>
+
         <div class="threshold-note" style="margin-top:10px;">
           Note: Low water (&gt;19.5 cm) automatically revokes MANUAL mode for pump protection.
         </div>
@@ -867,7 +987,7 @@
       <article class="glass-card">
         <div class="card-header">
           <span class="card-label">Decision Priority Matrix</span>
-          <span class="vpin-chip">LOGIC v2.3</span>
+          <span class="vpin-chip">LOGIC v2.4</span>
         </div>
 
         <div class="pipeline">
@@ -902,7 +1022,7 @@
   </div>
 
   <script>
-    // Firmware v2.3 Thresholds
+    // Firmware Thresholds
     const TEMP_ON = 32.0;
     const TEMP_OFF = 30.0;
     const MAX_WATER_GAP = 19.5;
@@ -921,6 +1041,7 @@
     let soundEnabled = false;
     let pollTimer = null;
     let lastBeepAt = 0;
+    let currentRole = null; // "control" | "readonly" | null
 
     // Demo simulation state
     let simState = {
@@ -929,10 +1050,19 @@
       soil: 28,
       mode: 0,
       pump: 0,
+      v5: 0,
+      v6: 0,
+      v7: 1,
       tick: 0
     };
 
     const $ = (id) => document.getElementById(id);
+
+    // Muatkan konfigurasi tersimpan dari sesi pelayar (jika ada)
+    const savedWorkerUrl = localStorage.getItem("aquapaddy_worker_url");
+    const savedAccessKey = sessionStorage.getItem("aquapaddy_access_key");
+    if (savedWorkerUrl) $("workerUrl").value = savedWorkerUrl;
+    if (savedAccessKey) $("accessKey").value = savedAccessKey;
 
     function logEvent(msg, level = "info") {
       const box = $("consoleStream");
@@ -951,6 +1081,38 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+    }
+
+    function applyAccessRole(role) {
+      if (currentRole === role) return;
+      currentRole = role;
+
+      const badge = $("roleBadge");
+      const btnAuto = $("btnAuto");
+      const btnManual = $("btnManual");
+      const roNotice = $("readonlyNotice");
+
+      if (role === "control") {
+        badge.className = "role-badge control";
+        badge.textContent = "ROLE: ADMIN CONTROL";
+        btnAuto.disabled = false;
+        btnManual.disabled = false;
+        roNotice.classList.remove("visible");
+        logEvent("Access verified: Full Admin Control granted.", "info");
+      } else if (role === "readonly") {
+        badge.className = "role-badge readonly";
+        badge.textContent = "ROLE: LECTURER READ-ONLY";
+        btnAuto.disabled = true;
+        btnManual.disabled = true;
+        roNotice.classList.add("visible");
+        logEvent("Access verified: Lecturer Read-Only mode active (V3 controls locked).", "warn");
+      } else {
+        badge.className = "role-badge";
+        badge.textContent = "ACCESS: UNVERIFIED";
+        btnAuto.disabled = true;
+        btnManual.disabled = true;
+        roNotice.classList.remove("visible");
+      }
     }
 
     function playAlertTone() {
@@ -972,7 +1134,7 @@
         osc.start();
         osc.stop(ctx.currentTime + 0.33);
       } catch {
-        // Ignore browser autoplay restrictions until user interaction
+        // Abaikan sekatan autoplay pelayar sehingga interaksi pengguna berlaku
       }
     }
 
@@ -1004,7 +1166,6 @@
         return { x, y };
       });
 
-      // Area gradient
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, fillColor);
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -1017,7 +1178,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Line stroke
       ctx.beginPath();
       points.forEach((p, idx) => {
         if (idx === 0) ctx.moveTo(p.x, p.y);
@@ -1027,7 +1187,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Latest point dot
       const last = points[points.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
@@ -1043,12 +1202,12 @@
       arc.style.stroke = color;
     }
 
-    function renderDashboard(v0, v1, v2, v3, v4) {
-      const temp = parseFloat(v0);
-      const gap = parseFloat(v1);
-      const soil = parseInt(v2, 10);
-      const isManual = parseInt(v3, 10) === 1;
-      const isPumpOn = parseInt(v4, 10) === 1;
+    function renderDashboard(telemetry, serverTimestamp = null) {
+      const temp = Number(telemetry.V0);
+      const gap = Number(telemetry.V1);
+      const soil = parseInt(telemetry.V2, 10);
+      const isManual = Number(telemetry.V3) === 1;
+      const isPumpOn = Number(telemetry.V4) === 1;
 
       const alerts = [];
 
@@ -1060,7 +1219,7 @@
         const maxT = Math.max(...history.temp).toFixed(1);
         $("tempRange").textContent = `MIN ${minT}° / MAX ${maxT}°`;
 
-        const pct = ((temp - 20) / 20) * 100; // 20C to 40C visual scale
+        const pct = ((temp - 20) / 20) * 100;
         if (temp >= TEMP_ON) {
           setArcProgress("tempArc", pct, "#f43f5e");
           $("tempTag").className = "status-tag tag-danger";
@@ -1092,7 +1251,6 @@
         const maxG = Math.max(...history.gap).toFixed(1);
         $("gapRange").textContent = `MIN ${minG}cm / MAX ${maxG}cm`;
 
-        // Tank fill visual: 0cm gap = 100% full, 30cm gap = 0% empty (cutoff 19.5cm = 35% height)
         const fillPct = Math.max(5, Math.min(100, ((30 - gap) / 30) * 100));
         const waterEl = $("tankWater");
         waterEl.style.height = `${fillPct}%`;
@@ -1171,7 +1329,12 @@
         $("cardPump").className = "glass-card";
       }
 
-      // 5. PRIORITY PIPELINE MATRIX
+      // 5. OPTIONAL SAFEGUARD PINS (V5-V7)
+      $("valV5").textContent = telemetry.V5 !== null && telemetry.V5 !== undefined ? telemetry.V5 : "N/A";
+      $("valV6").textContent = telemetry.V6 !== null && telemetry.V6 !== undefined ? telemetry.V6 : "N/A";
+      $("valV7").textContent = telemetry.V7 !== null && telemetry.V7 !== undefined ? telemetry.V7 : "N/A";
+
+      // 6. PRIORITY PIPELINE MATRIX
       $("pipeP1").className = "pipe-step " + (waterSafe ? "active" : "tripped");
       $("pipeP1State").textContent = waterSafe ? "PASS" : "LOCKOUT";
 
@@ -1186,7 +1349,7 @@
       $("pipeP3Soil").className = "pipe-step " + (!isManual && waterSafe && soilDry ? "active" : "");
       $("pipeP3SoilState").textContent = soilDry ? "ACTIVE" : "CLEAR";
 
-      // 6. ALERT BANNER & AUDIO
+      // 7. ALERT BANNER & AUDIO
       const banner = $("alertBanner");
       if (alerts.length > 0) {
         banner.classList.add("visible");
@@ -1196,34 +1359,14 @@
         banner.classList.remove("visible");
       }
 
-      $("lastSyncClock").textContent = "Last packet: " + new Date().toLocaleTimeString();
-    }
-
-    async function fetchPin(base, token, pin) {
-      const res = await fetch(`${base}/get?token=${encodeURIComponent(token)}&${pin}`, {
-        cache: "no-store"
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} (${pin})`);
-      const txt = await res.text();
-      try {
-        const parsed = JSON.parse(txt);
-        return Array.isArray(parsed) ? parsed[0] : parsed;
-      } catch {
-        return txt.trim();
-      }
-    }
-
-    async function writePin(base, token, pin, value) {
-      const res = await fetch(
-        `${base}/update?token=${encodeURIComponent(token)}&${pin}=${encodeURIComponent(value)}`,
-        { cache: "no-store" }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status} writing ${pin}`);
+      const displayTime = serverTimestamp
+        ? new Date(serverTimestamp).toLocaleTimeString()
+        : new Date().toLocaleTimeString();
+      $("lastSyncClock").textContent = "Last packet: " + displayTime;
     }
 
     function stepDemoSimulation() {
       simState.tick++;
-      // Smooth wave variations
       simState.temp = 30.8 + Math.sin(simState.tick * 0.35) * 2.1;
       simState.gap = 15.0 + Math.cos(simState.tick * 0.22) * 3.8;
       simState.soil = Math.round(25 + Math.sin(simState.tick * 0.28) * 9);
@@ -1239,9 +1382,20 @@
         simState.pump = demand ? 1 : 0;
       }
 
+      applyAccessRole("control");
       $("connDot").className = "pulse-dot demo";
       $("connLabel").textContent = "DEMO SIMULATION";
-      renderDashboard(simState.temp, simState.gap, simState.soil, simState.mode, simState.pump);
+
+      renderDashboard({
+        V0: simState.temp,
+        V1: simState.gap,
+        V2: simState.soil,
+        V3: simState.mode,
+        V4: simState.pump,
+        V5: simState.v5,
+        V6: simState.v6,
+        V7: simState.v7
+      });
     }
 
     async function syncTelemetry() {
@@ -1250,31 +1404,51 @@
         return;
       }
 
-      const base = $("serverUrl").value.trim().replace(/\/+$/, "");
-      const token = $("authToken").value.trim();
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const accessKey = $("accessKey").value.trim();
 
-      if (!base || !token) {
+      if (!workerBase || !accessKey) {
+        applyAccessRole(null);
         $("connDot").className = "pulse-dot error";
-        $("connLabel").textContent = "MISSING CREDENTIALS";
+        $("connLabel").textContent = "AWAITING KEY / URL";
         return;
       }
 
+      localStorage.setItem("aquapaddy_worker_url", workerBase);
+      sessionStorage.setItem("aquapaddy_access_key", accessKey);
+
       try {
-        const [v0, v1, v2, v3, v4] = await Promise.all([
-          fetchPin(base, token, "v0"),
-          fetchPin(base, token, "v1"),
-          fetchPin(base, token, "v2"),
-          fetchPin(base, token, "v3"),
-          fetchPin(base, token, "v4")
-        ]);
+        const res = await fetch(`${workerBase}/api/telemetry`, {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${accessKey}`
+          },
+          cache: "no-store"
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          if (res.status === 401) {
+            applyAccessRole(null);
+            $("connDot").className = "pulse-dot error";
+            $("connLabel").textContent = "UNAUTHORIZED (401)";
+          } else {
+            $("connDot").className = "pulse-dot error";
+            $("connLabel").textContent = `HTTP ${res.status}`;
+          }
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        // Tetapkan tahap akses ("control" atau "readonly") daripada Worker
+        applyAccessRole(data.role);
 
         $("connDot").className = "pulse-dot online";
-        $("connLabel").textContent = "BLYNK LIVE";
-        renderDashboard(v0, v1, v2, v3, v4);
+        $("connLabel").textContent = data.role === "control" ? "LIVE (ADMIN)" : "LIVE (READ-ONLY)";
+
+        renderDashboard(data.telemetry, data.timestamp);
       } catch (err) {
-        $("connDot").className = "pulse-dot error";
-        $("connLabel").textContent = "LINK ERROR";
-        logEvent(`Telemetry fetch failed: ${err.message}`, "err");
+        logEvent(`Telemetry sync failed: ${err.message}`, "err");
       }
     }
 
@@ -1286,10 +1460,30 @@
         return;
       }
 
-      const base = $("serverUrl").value.trim().replace(/\/+$/, "");
-      const token = $("authToken").value.trim();
+      if (currentRole !== "control") {
+        logEvent("Action blocked: Read-Only lecturer key cannot modify pump mode.", "err");
+        return;
+      }
+
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const accessKey = $("accessKey").value.trim();
+
       try {
-        await writePin(base, token, "v3", val);
+        const res = await fetch(`${workerBase}/api/mode`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${accessKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ mode: val })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
         logEvent(`Command dispatched: V3 = ${val} (${val === 1 ? "MANUAL" : "AUTO"}).`, "warn");
         setTimeout(syncTelemetry, 350);
       } catch (err) {
@@ -1318,6 +1512,13 @@
     $("syncNowBtn").addEventListener("click", syncTelemetry);
     $("pollInterval").addEventListener("change", resetPolling);
 
+    $("toggleKeyBtn").addEventListener("click", () => {
+      const inp = $("accessKey");
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
+      $("toggleKeyBtn").textContent = isHidden ? "HIDE" : "SHOW";
+    });
+
     $("pollToggleBtn").addEventListener("click", () => {
       pollingActive = !pollingActive;
       $("pollToggleBtn").textContent = pollingActive ? "Live Sync: ON" : "Live Sync: PAUSED";
@@ -1330,7 +1531,8 @@
       demoMode = !demoMode;
       $("demoBtn").textContent = demoMode ? "Demo Sim: ON" : "Demo Sim: OFF";
       $("demoBtn").className = demoMode ? "btn btn-cyan" : "btn";
-      logEvent(demoMode ? "Switched to interactive Demo Simulation mode." : "Returned to live Blynk Cloud API.", "warn");
+      if (!demoMode) currentRole = null;
+      logEvent(demoMode ? "Switched to interactive Demo Simulation mode." : "Returned to Cloudflare Worker API.", "warn");
       syncTelemetry();
     });
 
@@ -1346,7 +1548,8 @@
     });
 
     // Boot
-    logEvent("AQUA-PADDY Command Center v2.3 initialized.");
+    applyAccessRole(null);
+    logEvent("AQUA-PADDY Command Center v2.4 initialized.");
     resetPolling();
   </script>
 </body>
