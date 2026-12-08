@@ -184,21 +184,120 @@
       50% { transform: scale(1.35); opacity: 0.65; }
     }
 
-    /* CONFIG DRAWER */
-    .config-panel {
-      display: grid;
-      grid-template-columns: 1.3fr 1.5fr 0.8fr auto;
-      gap: 12px;
-      padding: 14px 18px;
+    /* COLLAPSIBLE CONFIG DRAWER */
+    .config-drawer {
       border-radius: 16px;
       background: var(--glass);
       border: 1px solid var(--border);
       backdrop-filter: blur(12px);
       margin-bottom: 18px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .config-drawer.collapsed {
+      border-color: rgba(52, 211, 153, 0.26);
+    }
+
+    .config-drawer.collapsed:hover {
+      border-color: var(--border-bright);
+    }
+
+    .config-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      cursor: pointer;
+      user-select: none;
+      background: rgba(6, 16, 14, 0.42);
+      transition: background 0.2s ease;
+    }
+
+    .config-bar:hover {
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .config-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .config-bar-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+    }
+
+    .config-bar-summary {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 560px;
+    }
+
+    .config-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 21, 0.92);
+      color: var(--text);
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .config-toggle-btn:hover {
+      border-color: var(--border-bright);
+    }
+
+    .config-chevron {
+      display: inline-block;
+      transition: transform 0.25s ease;
+    }
+
+    .config-drawer.collapsed .config-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .config-body {
+      max-height: 420px;
+      opacity: 1;
+      transition: max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      border-top: 1px solid rgba(52, 211, 153, 0.1);
+    }
+
+    .config-drawer.collapsed .config-body {
+      max-height: 0;
+      opacity: 0;
+      border-top-color: transparent;
+      pointer-events: none;
+    }
+
+    .config-panel {
+      display: grid;
+      grid-template-columns: 1.3fr 1.5fr 0.8fr auto;
+      gap: 12px;
+      padding: 14px 18px;
     }
 
     @media (max-width: 920px) {
       .config-panel { grid-template-columns: 1fr; }
+      .config-bar-summary { max-width: 240px; }
     }
 
     .field label {
@@ -306,6 +405,88 @@
       color: #1f1200;
       border-color: #fbbf24;
       box-shadow: 0 6px 20px var(--amber-glow);
+    }
+
+    .btn-share {
+      border-color: rgba(6, 182, 212, 0.42);
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+    }
+
+    .btn-share:hover:not(:disabled) {
+      background: rgba(6, 182, 212, 0.24);
+      border-color: #22d3ee;
+    }
+
+    /* LECTURER SHARE MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(2, 7, 6, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      border-radius: 18px;
+      padding: 22px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ecfdf5;
+    }
+
+    .modal-sub {
+      margin: 0 0 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .modal-feedback {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .modal-feedback.err {
+      display: block;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .modal-feedback.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
     }
 
     /* ALERT BANNER */
@@ -810,6 +991,7 @@
 
       <div class="top-badges">
         <span id="roleBadge" class="role-badge">ACCESS: UNVERIFIED</span>
+        <button id="copyLecturerBtn" class="btn btn-share" type="button" title="Jana dan salin pautan baca-sahaja (?api=...&amp;key=...) untuk pensyarah">Copy Lecturer Link</button>
         <button id="soundBtn" class="btn" type="button" title="Toggle Web Audio Alert Chimes">Sound Alerts: OFF</button>
         <button id="demoBtn" class="btn" type="button" title="Simulate live sensor swings without hardware">Demo Sim: OFF</button>
         <div class="pill">
@@ -819,30 +1001,45 @@
       </div>
     </header>
 
-    <!-- CONNECTION CONFIG -->
-    <section class="config-panel" aria-label="Cloudflare Worker Gateway Configuration">
-      <div class="field">
-        <label for="workerUrl">Cloudflare Worker API URL</label>
-        <input id="workerUrl" type="text" placeholder="https://aqua-paddy-api.your-subdomain.workers.dev" />
-      </div>
-      <div class="field">
-        <label for="accessKey">Dashboard Access Key (Admin / Lecturer)</label>
-        <div class="input-wrap">
-          <input id="accessKey" class="with-eye" type="password" placeholder="Masukkan DASHBOARD_ACCESS_KEY atau LECTURER_ACCESS_KEY" />
-          <button id="toggleKeyBtn" class="eye-btn" type="button" title="Tunjuk/Sembunyi Kunci">SHOW</button>
+    <!-- COLLAPSIBLE CONNECTION CONFIG -->
+    <section id="configDrawer" class="config-drawer" aria-label="Cloudflare Worker Gateway Configuration">
+      <div id="configBar" class="config-bar" role="button" tabindex="0" aria-expanded="true" title="Klik untuk melipat atau membuka tetapan gerbang API">
+        <div class="config-bar-left">
+          <span class="config-bar-title">Gateway Config</span>
+          <span id="configSummaryText" class="config-bar-summary">Masukkan Cloudflare Worker URL dan Access Key untuk menyambung</span>
         </div>
+        <button id="configToggleBtn" class="config-toggle-btn" type="button">
+          <span id="configToggleLabel">Collapse</span>
+          <span class="config-chevron" aria-hidden="true">&#9662;</span>
+        </button>
       </div>
-      <div class="field">
-        <label for="pollInterval">Telemetry Rate</label>
-        <select id="pollInterval">
-          <option value="2000" selected>2.0s (Real-time)</option>
-          <option value="5000">5.0s (Eco)</option>
-          <option value="10000">10.0s (Low Bandwidth)</option>
-        </select>
-      </div>
-      <div class="btn-group">
-        <button id="pollToggleBtn" class="btn btn-emerald" type="button">Live Sync: ON</button>
-        <button id="syncNowBtn" class="btn" type="button">Connect / Sync</button>
+
+      <div id="configBody" class="config-body">
+        <div class="config-panel">
+          <div class="field">
+            <label for="workerUrl">Cloudflare Worker API URL</label>
+            <input id="workerUrl" type="text" placeholder="https://aqua-paddy-api.your-subdomain.workers.dev" />
+          </div>
+          <div class="field">
+            <label for="accessKey">Dashboard Access Key (Admin / Lecturer)</label>
+            <div class="input-wrap">
+              <input id="accessKey" class="with-eye" type="password" placeholder="Masukkan DASHBOARD_ACCESS_KEY atau LECTURER_ACCESS_KEY" />
+              <button id="toggleKeyBtn" class="eye-btn" type="button" title="Tunjuk/Sembunyi Kunci">SHOW</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pollInterval">Telemetry Rate</label>
+            <select id="pollInterval">
+              <option value="2000" selected>2.0s (Real-time)</option>
+              <option value="5000">5.0s (Eco)</option>
+              <option value="10000">10.0s (Low Bandwidth)</option>
+            </select>
+          </div>
+          <div class="btn-group">
+            <button id="pollToggleBtn" class="btn btn-emerald" type="button">Live Sync: ON</button>
+            <button id="syncNowBtn" class="btn" type="button">Connect / Sync</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1065,6 +1262,31 @@
     </section>
   </div>
 
+  <!-- MODAL: GENERATE & COPY LECTURER SHARE LINK -->
+  <div id="lecturerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lecturerModalTitle">
+    <div class="modal-card">
+      <h2 id="lecturerModalTitle" class="modal-title">Jana Pautan Baca-Sahaja Pensyarah</h2>
+      <p class="modal-sub">
+        Masukkan <strong>LECTURER_ACCESS_KEY</strong> yang ditetapkan dalam Cloudflare Worker. Pautan ini akan log masuk secara automatik ke mod <em>Read-Only</em> tanpa keupayaan mengubah kawalan pam.
+      </p>
+
+      <div class="field">
+        <label for="lecturerKeyInput">Lecturer Access Key</label>
+        <div class="input-wrap">
+          <input id="lecturerKeyInput" class="with-eye" type="password" placeholder="Masukkan LECTURER_ACCESS_KEY" />
+          <button id="toggleLecturerEye" class="eye-btn" type="button">SHOW</button>
+        </div>
+      </div>
+
+      <div id="lecturerFeedback" class="modal-feedback"></div>
+
+      <div class="modal-actions">
+        <button id="closeLecturerModal" class="btn" type="button">Batal</button>
+        <button id="confirmCopyLecturerBtn" class="btn btn-emerald" type="button">Sahkan &amp; Salin Pautan</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Firmware Thresholds
     const TEMP_ON = 32.0;
@@ -1095,6 +1317,10 @@
     let pollTimer = null;
     let lastBeepAt = 0;
     let currentRole = null; // "control" | "readonly" | null
+
+    // State lipatan panel konfigurasi
+    let configCollapsed = false;
+    let userManuallyExpandedConfig = false;
 
     // Demo simulation state
     let simState = {
@@ -1128,6 +1354,48 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+    }
+
+    function updateConfigSummary() {
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const rateSec = ((parseInt($("pollInterval").value, 10) || 2000) / 1000).toFixed(1);
+      const syncState = pollingActive ? "Live Sync ON" : "Paused";
+
+      if (demoMode) {
+        $("configSummaryText").textContent = `Demo Simulation Active • ${rateSec}s (${syncState})`;
+        return;
+      }
+
+      if (!workerBase) {
+        $("configSummaryText").textContent = "Masukkan Cloudflare Worker URL dan Access Key untuk menyambung";
+        return;
+      }
+
+      let cleanHost = workerBase.replace(/^https?:\/\//i, "");
+      const roleLabel =
+        currentRole === "control"
+          ? "Admin"
+          : currentRole === "readonly"
+          ? "Read-Only"
+          : "Unverified";
+
+      $("configSummaryText").textContent = `${cleanHost} • ${roleLabel} • ${rateSec}s (${syncState})`;
+    }
+
+    function setConfigCollapsed(collapsed, isManualUserToggle = false) {
+      configCollapsed = collapsed;
+      if (isManualUserToggle) {
+        userManuallyExpandedConfig = !collapsed;
+      }
+
+      const drawer = $("configDrawer");
+      const bar = $("configBar");
+      const label = $("configToggleLabel");
+
+      drawer.classList.toggle("collapsed", collapsed);
+      bar.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      label.textContent = collapsed ? "Edit Gateway" : "Collapse";
+      updateConfigSummary();
     }
 
     /**
@@ -1183,6 +1451,7 @@
       const btnAuto = $("btnAuto");
       const btnManual = $("btnManual");
       const roNotice = $("readonlyNotice");
+      const copyBtn = $("copyLecturerBtn");
 
       if (role === "control") {
         badge.className = "role-badge control";
@@ -1190,6 +1459,7 @@
         btnAuto.disabled = false;
         btnManual.disabled = false;
         roNotice.classList.remove("visible");
+        copyBtn.style.display = "inline-flex";
         logEvent("Access verified: Full Admin Control granted.", "info");
       } else if (role === "readonly") {
         badge.className = "role-badge readonly";
@@ -1197,6 +1467,7 @@
         btnAuto.disabled = true;
         btnManual.disabled = true;
         roNotice.classList.add("visible");
+        copyBtn.style.display = "none";
         logEvent("Access verified: Lecturer Read-Only mode active (V3 controls locked).", "warn");
       } else {
         badge.className = "role-badge";
@@ -1204,6 +1475,162 @@
         btnAuto.disabled = true;
         btnManual.disabled = true;
         roNotice.classList.remove("visible");
+        copyBtn.style.display = "inline-flex";
+      }
+
+      updateConfigSummary();
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+    }
+
+    function buildLecturerShareUrl(workerBase, lecturerKey) {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.search = "";
+      shareUrl.hash = "";
+      shareUrl.searchParams.set("api", workerBase);
+      shareUrl.searchParams.set("key", lecturerKey);
+      return shareUrl.toString();
+    }
+
+    function flashCopiedButton() {
+      const btn = $("copyLecturerBtn");
+      btn.textContent = "Copied Lecturer Link!";
+      btn.className = "btn btn-emerald";
+      setTimeout(() => {
+        btn.textContent = "Copy Lecturer Link";
+        btn.className = "btn btn-share";
+      }, 2500);
+    }
+
+    function openLecturerModal() {
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      if (!workerBase) {
+        setConfigCollapsed(false, true);
+        logEvent("Sila isi Cloudflare Worker API URL terlebih dahulu sebelum menjana pautan pensyarah.", "err");
+        $("workerUrl").focus();
+        return;
+      }
+
+      const cachedLecturerKey = sessionStorage.getItem("aquapaddy_lecturer_key") || "";
+      $("lecturerKeyInput").value = cachedLecturerKey;
+      $("lecturerFeedback").className = "modal-feedback";
+      $("lecturerFeedback").textContent = "";
+      $("lecturerModal").classList.add("open");
+      $("lecturerKeyInput").focus();
+    }
+
+    function closeLecturerModal() {
+      $("lecturerModal").classList.remove("open");
+    }
+
+    async function handleCopyLecturerLinkClick() {
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      if (!workerBase) {
+        setConfigCollapsed(false, true);
+        logEvent("Sila isi Cloudflare Worker API URL terlebih dahulu.", "err");
+        $("workerUrl").focus();
+        return;
+      }
+
+      const cachedLecturerKey = sessionStorage.getItem("aquapaddy_lecturer_key") || "";
+      if (cachedLecturerKey) {
+        try {
+          const link = buildLecturerShareUrl(workerBase, cachedLecturerKey);
+          await copyTextToClipboard(link);
+          flashCopiedButton();
+          logEvent("Pautan baca-sahaja pensyarah disalin ke papan keratan.", "info");
+        } catch (err) {
+          logEvent(`Gagal menyalin pautan: ${err.message}`, "err");
+        }
+        return;
+      }
+
+      openLecturerModal();
+    }
+
+    async function confirmAndCopyLecturerLink() {
+      const workerBase = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const lecturerKey = $("lecturerKeyInput").value.trim();
+      const currentAdminKey = $("accessKey").value.trim();
+      const feedback = $("lecturerFeedback");
+      const confirmBtn = $("confirmCopyLecturerBtn");
+
+      if (!lecturerKey) {
+        feedback.className = "modal-feedback err";
+        feedback.textContent = "Sila masukkan LECTURER_ACCESS_KEY.";
+        return;
+      }
+
+      if (currentRole === "control" && lecturerKey === currentAdminKey) {
+        feedback.className = "modal-feedback err";
+        feedback.textContent =
+          "Amaran keselamatan: Kunci ini sama dengan Kunci Admin anda. Sila masukkan LECTURER_ACCESS_KEY.";
+        return;
+      }
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Mengesahkan...";
+
+      try {
+        if (!demoMode) {
+          const res = await fetch(`${workerBase}/api/telemetry`, {
+            method: "GET",
+            headers: {
+              "Authorization": `Bearer ${lecturerKey}`
+            },
+            cache: "no-store"
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok || !data.success) {
+            throw new Error(
+              res.status === 401
+                ? "Kunci tidak sah (HTTP 401). Semak LECTURER_ACCESS_KEY di Cloudflare Worker."
+                : data.error || `HTTP ${res.status}`
+            );
+          }
+
+          if (data.role !== "readonly") {
+            throw new Error(
+              "Kunci ini memberikan akses ADMIN CONTROL, bukan READ-ONLY. Gunakan LECTURER_ACCESS_KEY."
+            );
+          }
+        }
+
+        sessionStorage.setItem("aquapaddy_lecturer_key", lecturerKey);
+        const link = buildLecturerShareUrl(workerBase, lecturerKey);
+        await copyTextToClipboard(link);
+
+        feedback.className = "modal-feedback ok";
+        feedback.textContent = "Disahkan sebagai Read-Only! Pautan berjaya disalin ke papan keratan.";
+        logEvent("Pautan baca-sahaja pensyarah disahkan dan disalin ke papan keratan.", "info");
+        flashCopiedButton();
+
+        setTimeout(() => {
+          closeLecturerModal();
+        }, 700);
+      } catch (err) {
+        feedback.className = "modal-feedback err";
+        feedback.textContent = err.message;
+        logEvent(`Pengesahan pautan pensyarah gagal: ${err.message}`, "err");
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Sahkan & Salin Pautan";
       }
     }
 
@@ -1294,11 +1721,7 @@
       arc.style.stroke = color;
     }
 
-    /**
-     * Terjemahkan nilai V5, V6, dan V7 kepada label status yang mudah dibaca
-     */
     function formatSafeguardPins(v5Raw, v6Raw, v7Raw) {
-      // V5: Water Lockout (0 = SAFE, 1 = LOCKED)
       const pillV5 = $("pillV5");
       const valV5 = $("valV5");
       if (v5Raw === null || v5Raw === undefined || Number.isNaN(Number(v5Raw))) {
@@ -1314,7 +1737,6 @@
           : "V5 = 0: Reservoir water level safe";
       }
 
-      // V6: Soil Cooldown Seconds (0 = READY, >0 = remaining seconds)
       const pillV6 = $("pillV6");
       const valV6 = $("valV6");
       if (v6Raw === null || v6Raw === undefined || Number.isNaN(Number(v6Raw))) {
@@ -1334,7 +1756,6 @@
         }
       }
 
-      // V7: System State Code (0..4)
       const pillV7 = $("pillV7");
       const valV7 = $("valV7");
       if (v7Raw === null || v7Raw === undefined || Number.isNaN(Number(v7Raw))) {
@@ -1483,7 +1904,7 @@
         $("cardPump").className = "glass-card";
       }
 
-      // 5. SAFEGUARD PINS (V5-V7) DENGAN TERJEMAHAN STATUS
+      // 5. SAFEGUARD PINS (V5-V7)
       formatSafeguardPins(telemetry.V5, telemetry.V6, telemetry.V7);
 
       // 6. PRIORITY PIPELINE MATRIX
@@ -1530,23 +1951,22 @@
         simState.mode = 0;
         simState.pump = 0;
         simState.v6 = 0;
-        simState.v7 = 4; // LOCKOUT
+        simState.v7 = 4;
       } else if (simState.mode === 1) {
         simState.pump = 1;
         simState.v6 = 0;
-        simState.v7 = 3; // MANUAL
+        simState.v7 = 3;
       } else {
         if (simState.temp >= TEMP_ON) {
           simState.pump = 1;
           simState.v6 = 0;
-          simState.v7 = 1; // COOLING
+          simState.v7 = 1;
         } else if (simState.soil < SOIL_ON) {
           simState.pump = 1;
           simState.v6 = 0;
-          simState.v7 = 2; // IRRIGATING
+          simState.v7 = 2;
         } else {
           simState.pump = 0;
-          // Simulasi tempoh rehat tanah berkala untuk demonstrasi V6
           const cycle = simState.tick % 24;
           simState.v6 = cycle > 16 ? (24 - cycle) * 20 : 0;
           simState.v7 = simState.v6 > 0 ? 4 : 0;
@@ -1556,6 +1976,7 @@
       applyAccessRole("control");
       $("connDot").className = "pulse-dot demo";
       $("connLabel").textContent = "DEMO SIMULATION";
+      updateConfigSummary();
 
       renderDashboard({
         V0: simState.temp,
@@ -1582,6 +2003,9 @@
         applyAccessRole(null);
         $("connDot").className = "pulse-dot error";
         $("connLabel").textContent = "AWAITING KEY / URL";
+        if (configCollapsed) {
+          setConfigCollapsed(false, false);
+        }
         return;
       }
 
@@ -1604,6 +2028,7 @@
             applyAccessRole(null);
             $("connDot").className = "pulse-dot error";
             $("connLabel").textContent = "UNAUTHORIZED (401)";
+            setConfigCollapsed(false, false);
           } else {
             $("connDot").className = "pulse-dot error";
             $("connLabel").textContent = `HTTP ${res.status}`;
@@ -1615,6 +2040,14 @@
 
         $("connDot").className = "pulse-dot online";
         $("connLabel").textContent = data.role === "control" ? "LIVE (ADMIN)" : "LIVE (READ-ONLY)";
+
+        // Lipat panel konfigurasi secara automatik apabila sambungan berjaya
+        // (kecuali pengguna membukanya secara manual untuk menyunting)
+        if (!configCollapsed && !userManuallyExpandedConfig) {
+          setConfigCollapsed(true, false);
+        } else {
+          updateConfigSummary();
+        }
 
         renderDashboard(data.telemetry, data.timestamp);
       } catch (err) {
@@ -1674,13 +2107,63 @@
         $("connDot").className = "pulse-dot";
         $("connLabel").textContent = "POLLING PAUSED";
       }
+      updateConfigSummary();
     }
 
-    // Event bindings
+    // Event bindings: Collapsible config drawer
+    $("configBar").addEventListener("click", (e) => {
+      e.preventDefault();
+      setConfigCollapsed(!configCollapsed, true);
+    });
+
+    $("configBar").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setConfigCollapsed(!configCollapsed, true);
+      }
+    });
+
+    $("workerUrl").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        userManuallyExpandedConfig = false;
+        syncTelemetry();
+      }
+    });
+
+    $("accessKey").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        userManuallyExpandedConfig = false;
+        syncTelemetry();
+      }
+    });
+
+    $("syncNowBtn").addEventListener("click", () => {
+      userManuallyExpandedConfig = false;
+      syncTelemetry();
+    });
+
+    // Event bindings: Pump & polling
     $("btnAuto").addEventListener("click", () => commandMode(0));
     $("btnManual").addEventListener("click", () => commandMode(1));
-    $("syncNowBtn").addEventListener("click", syncTelemetry);
     $("pollInterval").addEventListener("change", resetPolling);
+
+    // Lecturer share link bindings
+    $("copyLecturerBtn").addEventListener("click", handleCopyLecturerLinkClick);
+    $("closeLecturerModal").addEventListener("click", closeLecturerModal);
+    $("confirmCopyLecturerBtn").addEventListener("click", confirmAndCopyLecturerLink);
+    $("lecturerKeyInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") confirmAndCopyLecturerLink();
+      if (e.key === "Escape") closeLecturerModal();
+    });
+    $("lecturerModal").addEventListener("click", (e) => {
+      if (e.target === $("lecturerModal")) closeLecturerModal();
+    });
+    $("toggleLecturerEye").addEventListener("click", () => {
+      const inp = $("lecturerKeyInput");
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
+      $("toggleLecturerEye").textContent = isHidden ? "HIDE" : "SHOW";
+    });
 
     $("toggleKeyBtn").addEventListener("click", () => {
       const inp = $("accessKey");
@@ -1720,6 +2203,7 @@
     // Boot
     const bootStatus = bootstrapCredentialsFromUrlAndStorage();
     applyAccessRole(null);
+    updateConfigSummary();
     logEvent("AQUA-PADDY Command Center v2.4 initialized.");
     if (bootStatus.hadUrlParams) {
       logEvent("Credentials loaded from URL link and scrubbed from address bar.", "warn");
