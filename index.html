@@ -129,6 +129,14 @@
       letter-spacing: 0.03em;
       background: rgba(6, 16, 14, 0.75);
       border: 1px solid var(--border);
+      transition: border-color 0.25s, background 0.25s, color 0.25s;
+    }
+
+    .pill.offline-pill {
+      border-color: rgba(244, 63, 94, 0.6);
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.25);
     }
 
     .role-badge {
@@ -177,6 +185,7 @@
     .pulse-dot.error {
       background: var(--rose);
       box-shadow: 0 0 10px var(--rose);
+      animation: pulse 1.2s infinite;
     }
 
     @keyframes pulse {
@@ -850,6 +859,12 @@
       font-weight: 600;
     }
 
+    .readonly-notice.offline-warn {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
     .readonly-notice.visible {
       display: block;
     }
@@ -994,7 +1009,7 @@
         <button id="copyLecturerBtn" class="btn btn-share" type="button" title="Jana dan salin pautan baca-sahaja (?api=...&amp;key=...) untuk pensyarah">Copy Lecturer Link</button>
         <button id="soundBtn" class="btn" type="button" title="Toggle Web Audio Alert Chimes">Sound Alerts: OFF</button>
         <button id="demoBtn" class="btn" type="button" title="Simulate live sensor swings without hardware">Demo Sim: OFF</button>
-        <div class="pill">
+        <div id="connPill" class="pill">
           <span id="connDot" class="pulse-dot"></span>
           <span id="connLabel">INITIALIZING</span>
         </div>
@@ -1046,7 +1061,7 @@
     <!-- CRITICAL ALERT BANNER -->
     <div id="alertBanner" class="alert-strip" role="alert">
       <span id="alertBannerText">ACTIVE SYSTEM ALERT</span>
-      <span style="font-family:monospace; font-size:0.78rem;">CHECK HARDWARE / BUZZER</span>
+      <span id="alertBannerAction" style="font-family:monospace; font-size:0.78rem;">CHECK HARDWARE / BUZZER</span>
     </div>
 
     <!-- SENSOR TELEMETRY CARDS -->
@@ -1219,6 +1234,10 @@
           Mod Baca-Sahaja (Pensyarah): Kawalan pam V3 dinyahaktifkan oleh dasar keselamatan Worker.
         </div>
 
+        <div id="offlineNotice" class="readonly-notice offline-warn">
+          Peranti ESP32 Offline: Kawalan pam V3 dikunci sementara sehingga sambungan perkakasan pulih.
+        </div>
+
         <div class="threshold-note" style="margin-top:10px;">
           Note: Low water (&gt;19.5 cm) automatically revokes MANUAL mode for pump protection.
         </div>
@@ -1317,6 +1336,7 @@
     let pollTimer = null;
     let lastBeepAt = 0;
     let currentRole = null; // "control" | "readonly" | null
+    let lastHardwareConnected = null; // true | false | null
 
     // State lipatan panel konfigurasi
     let configCollapsed = false;
@@ -1371,7 +1391,7 @@
         return;
       }
 
-      let cleanHost = workerBase.replace(/^https?:\/\//i, "");
+      const cleanHost = workerBase.replace(/^https?:\/\//i, "");
       const roleLabel =
         currentRole === "control"
           ? "Admin"
@@ -1379,7 +1399,14 @@
           ? "Read-Only"
           : "Unverified";
 
-      $("configSummaryText").textContent = `${cleanHost} • ${roleLabel} • ${rateSec}s (${syncState})`;
+      const hwLabel =
+        lastHardwareConnected === false
+          ? " • ESP32 Offline"
+          : lastHardwareConnected === true
+          ? " • ESP32 Online"
+          : "";
+
+      $("configSummaryText").textContent = `${cleanHost} • ${roleLabel}${hwLabel} • ${rateSec}s (${syncState})`;
     }
 
     function setConfigCollapsed(collapsed, isManualUserToggle = false) {
@@ -1424,7 +1451,6 @@
         hadUrlParams = true;
       }
 
-      // Bersihkan URL dalam bar alamat tanpa memuat semula halaman
       if (hadUrlParams && window.history && window.history.replaceState) {
         const cleanQuery = params.toString();
         const cleanUrl =
@@ -1443,41 +1469,50 @@
       return { hadUrlParams, hasCredentials: Boolean(storedApi && storedKey) };
     }
 
-    function applyAccessRole(role) {
-      if (currentRole === role) return;
-      currentRole = role;
-
-      const badge = $("roleBadge");
+    function updateControlAvailability(role, hardwareConnected) {
       const btnAuto = $("btnAuto");
       const btnManual = $("btnManual");
       const roNotice = $("readonlyNotice");
+      const offlineNotice = $("offlineNotice");
+
+      const isAdmin = role === "control";
+      const isOnline = hardwareConnected !== false;
+
+      btnAuto.disabled = !(isAdmin && isOnline);
+      btnManual.disabled = !(isAdmin && isOnline);
+
+      roNotice.classList.toggle("visible", role === "readonly");
+      offlineNotice.classList.toggle("visible", role !== null && hardwareConnected === false);
+    }
+
+    function applyAccessRole(role, hardwareConnected = lastHardwareConnected) {
+      const roleChanged = currentRole !== role;
+      currentRole = role;
+
+      const badge = $("roleBadge");
       const copyBtn = $("copyLecturerBtn");
 
       if (role === "control") {
         badge.className = "role-badge control";
         badge.textContent = "ROLE: ADMIN CONTROL";
-        btnAuto.disabled = false;
-        btnManual.disabled = false;
-        roNotice.classList.remove("visible");
         copyBtn.style.display = "inline-flex";
-        logEvent("Access verified: Full Admin Control granted.", "info");
+        if (roleChanged) {
+          logEvent("Access verified: Full Admin Control granted.", "info");
+        }
       } else if (role === "readonly") {
         badge.className = "role-badge readonly";
         badge.textContent = "ROLE: LECTURER READ-ONLY";
-        btnAuto.disabled = true;
-        btnManual.disabled = true;
-        roNotice.classList.add("visible");
         copyBtn.style.display = "none";
-        logEvent("Access verified: Lecturer Read-Only mode active (V3 controls locked).", "warn");
+        if (roleChanged) {
+          logEvent("Access verified: Lecturer Read-Only mode active (V3 controls locked).", "warn");
+        }
       } else {
         badge.className = "role-badge";
         badge.textContent = "ACCESS: UNVERIFIED";
-        btnAuto.disabled = true;
-        btnManual.disabled = true;
-        roNotice.classList.remove("visible");
         copyBtn.style.display = "inline-flex";
       }
 
+      updateControlAvailability(role, hardwareConnected);
       updateConfigSummary();
     }
 
@@ -1777,14 +1812,18 @@
       }
     }
 
-    function renderDashboard(telemetry, serverTimestamp = null) {
+    function renderDashboard(telemetry, serverTimestamp = null, hardwareConnected = true) {
       const temp = Number(telemetry.V0);
       const gap = Number(telemetry.V1);
       const soil = parseInt(telemetry.V2, 10);
       const isManual = Number(telemetry.V3) === 1;
       const isPumpOn = Number(telemetry.V4) === 1;
+      const isOffline = hardwareConnected === false;
 
       const alerts = [];
+      if (isOffline) {
+        alerts.push("DEVICE OFFLINE — ESP32 terputus sambungan dari Blynk Cloud (memaparkan data terakhir)");
+      }
 
       // 1. TEMPERATURE (V0)
       if (!Number.isNaN(temp)) {
@@ -1880,7 +1919,9 @@
 
       // 4. MODE (V3) & PUMP (V4)
       $("modeHeadline").textContent = isManual ? "MANUAL OVERRIDE" : "AUTO MODE";
-      $("modeDesc").textContent = isManual
+      $("modeDesc").textContent = isOffline
+        ? "Hardware offline — mode changes locked until ESP32 reconnects."
+        : isManual
         ? "Direct operator pump activation (subject to P1 water safety)."
         : "Autonomous temperature and soil hysteresis active.";
 
@@ -1888,7 +1929,14 @@
       $("btnManual").className = "mode-btn" + (isManual ? " selected-manual" : "");
 
       const impeller = $("impellerRing");
-      if (isPumpOn) {
+      if (isOffline) {
+        impeller.classList.remove("running");
+        $("pumpStateText").textContent = isPumpOn ? "LAST: ON" : "LAST: OFF";
+        $("pumpSubText").textContent = "ESP32 disconnected • Last cached state";
+        $("pumpTag").className = "status-tag tag-danger";
+        $("pumpTag").textContent = "ESP32 OFFLINE (STALE)";
+        $("cardPump").className = "glass-card state-danger";
+      } else if (isPumpOn) {
         impeller.classList.add("running");
         $("pumpStateText").textContent = "RUNNING";
         $("pumpSubText").textContent = "R385 circulating water via L293D";
@@ -1927,6 +1975,9 @@
       if (alerts.length > 0) {
         banner.classList.add("visible");
         $("alertBannerText").textContent = "ALERT: " + alerts.join("  |  ");
+        $("alertBannerAction").textContent = isOffline
+          ? "CHECK ESP32 POWER / WIFI"
+          : "CHECK HARDWARE / BUZZER";
         playAlertTone();
       } else {
         banner.classList.remove("visible");
@@ -1935,7 +1986,9 @@
       const displayTime = serverTimestamp
         ? new Date(serverTimestamp).toLocaleTimeString()
         : new Date().toLocaleTimeString();
-      $("lastSyncClock").textContent = "Last packet: " + displayTime;
+      $("lastSyncClock").textContent = isOffline
+        ? `Gateway poll: ${displayTime} (ESP32 OFFLINE)`
+        : `Last packet: ${displayTime}`;
     }
 
     function stepDemoSimulation() {
@@ -1973,21 +2026,27 @@
         }
       }
 
-      applyAccessRole("control");
+      lastHardwareConnected = true;
+      applyAccessRole("control", true);
+      $("connPill").className = "pill";
       $("connDot").className = "pulse-dot demo";
       $("connLabel").textContent = "DEMO SIMULATION";
       updateConfigSummary();
 
-      renderDashboard({
-        V0: simState.temp,
-        V1: simState.gap,
-        V2: simState.soil,
-        V3: simState.mode,
-        V4: simState.pump,
-        V5: simState.v5,
-        V6: simState.v6,
-        V7: simState.v7
-      });
+      renderDashboard(
+        {
+          V0: simState.temp,
+          V1: simState.gap,
+          V2: simState.soil,
+          V3: simState.mode,
+          V4: simState.pump,
+          V5: simState.v5,
+          V6: simState.v6,
+          V7: simState.v7
+        },
+        null,
+        true
+      );
     }
 
     async function syncTelemetry() {
@@ -2000,7 +2059,9 @@
       const accessKey = $("accessKey").value.trim();
 
       if (!workerBase || !accessKey) {
-        applyAccessRole(null);
+        lastHardwareConnected = null;
+        applyAccessRole(null, null);
+        $("connPill").className = "pill";
         $("connDot").className = "pulse-dot error";
         $("connLabel").textContent = "AWAITING KEY / URL";
         if (configCollapsed) {
@@ -2024,32 +2085,56 @@
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok || !data.success) {
+          lastHardwareConnected = null;
           if (res.status === 401) {
-            applyAccessRole(null);
+            applyAccessRole(null, null);
+            $("connPill").className = "pill offline-pill";
             $("connDot").className = "pulse-dot error";
             $("connLabel").textContent = "UNAUTHORIZED (401)";
             setConfigCollapsed(false, false);
           } else {
+            $("connPill").className = "pill offline-pill";
             $("connDot").className = "pulse-dot error";
             $("connLabel").textContent = `HTTP ${res.status}`;
           }
           throw new Error(data.error || `HTTP ${res.status}`);
         }
 
-        applyAccessRole(data.role);
+        // Semak status fizikal ESP32 daripada Blynk Cloud (isHardwareConnected)
+        const hwOnline = data.hardwareConnected !== false;
 
-        $("connDot").className = "pulse-dot online";
-        $("connLabel").textContent = data.role === "control" ? "LIVE (ADMIN)" : "LIVE (READ-ONLY)";
+        if (lastHardwareConnected !== hwOnline) {
+          if (!hwOnline) {
+            logEvent(
+              "ESP32 hardware disconnected from Blynk Cloud (DEVICE OFFLINE). Telemetry frozen on last cached values.",
+              "err"
+            );
+          } else if (lastHardwareConnected === false) {
+            logEvent("ESP32 hardware reconnected to Blynk Cloud (ONLINE).", "info");
+          }
+        }
+        lastHardwareConnected = hwOnline;
 
-        // Lipat panel konfigurasi secara automatik apabila sambungan berjaya
-        // (kecuali pengguna membukanya secara manual untuk menyunting)
+        applyAccessRole(data.role, hwOnline);
+
+        if (!hwOnline) {
+          $("connPill").className = "pill offline-pill";
+          $("connDot").className = "pulse-dot error";
+          $("connLabel").textContent = "DEVICE OFFLINE";
+        } else {
+          $("connPill").className = "pill";
+          $("connDot").className = "pulse-dot online";
+          $("connLabel").textContent = data.role === "control" ? "LIVE (ADMIN)" : "LIVE (READ-ONLY)";
+        }
+
+        // Lipat panel konfigurasi secara automatik apabila sambungan gerbang berjaya
         if (!configCollapsed && !userManuallyExpandedConfig) {
           setConfigCollapsed(true, false);
         } else {
           updateConfigSummary();
         }
 
-        renderDashboard(data.telemetry, data.timestamp);
+        renderDashboard(data.telemetry, data.timestamp, hwOnline);
       } catch (err) {
         logEvent(`Telemetry sync failed: ${err.message}`, "err");
       }
@@ -2065,6 +2150,11 @@
 
       if (currentRole !== "control") {
         logEvent("Action blocked: Read-Only lecturer key cannot modify pump mode.", "err");
+        return;
+      }
+
+      if (lastHardwareConnected === false) {
+        logEvent("Action blocked: ESP32 device is currently OFFLINE.", "err");
         return;
       }
 
@@ -2104,6 +2194,7 @@
         syncTelemetry();
         pollTimer = setInterval(syncTelemetry, ms);
       } else {
+        $("connPill").className = "pill";
         $("connDot").className = "pulse-dot";
         $("connLabel").textContent = "POLLING PAUSED";
       }
@@ -2184,7 +2275,10 @@
       demoMode = !demoMode;
       $("demoBtn").textContent = demoMode ? "Demo Sim: ON" : "Demo Sim: OFF";
       $("demoBtn").className = demoMode ? "btn btn-cyan" : "btn";
-      if (!demoMode) currentRole = null;
+      if (!demoMode) {
+        currentRole = null;
+        lastHardwareConnected = null;
+      }
       logEvent(demoMode ? "Switched to interactive Demo Simulation mode." : "Returned to Cloudflare Worker API.", "warn");
       syncTelemetry();
     });
@@ -2202,9 +2296,9 @@
 
     // Boot
     const bootStatus = bootstrapCredentialsFromUrlAndStorage();
-    applyAccessRole(null);
+    applyAccessRole(null, null);
     updateConfigSummary();
-    logEvent("AQUA-PADDY Command Center v2.4 initialized.");
+    logEvent("AQUA-PADDY Command Center v2.4 initialized (Hardware Heartbeat Monitor active).");
     if (bootStatus.hadUrlParams) {
       logEvent("Credentials loaded from URL link and scrubbed from address bar.", "warn");
     }
