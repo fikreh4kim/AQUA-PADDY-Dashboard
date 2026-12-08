@@ -226,7 +226,7 @@ canvas{width:100%;height:48px;display:block}
         <div class="health"><small>Data source</small><b id="sourceState">DEMO</b></div>
         <div class="health"><small>Device link</small><b id="deviceState">SIMULATED</b></div>
         <div class="health"><small>Telemetry age</small><b id="ageState">--</b></div>
-        <div class="health"><small>Firmware</small><b>v2.3</b></div>
+        <div class="health"><small>Firmware</small><b>v2.4</b></div>
       </div>
     </article>
 
@@ -253,7 +253,7 @@ canvas{width:100%;height:48px;display:block}
 
   <section class="two-col">
     <article class="section-card">
-      <div class="section-head"><span class="section-title">Soil Irrigation Safeguards</span><span class="chip">DEMO MODEL / LIVE UNAVAILABLE</span></div>
+      <div class="section-head"><span class="section-title">Soil Irrigation Safeguards</span><span id="safeguardChip" class="chip">DEMO MODEL / LIVE UNAVAILABLE</span></div>
       <div class="info-grid">
         <div class="info-box"><small>Runtime cap</small><b>30 seconds</b></div>
         <div class="info-box"><small>Cooldown</small><b>5 minutes</b></div>
@@ -290,10 +290,12 @@ canvas{width:100%;height:48px;display:block}
    V2 = Soil moisture (%)
    V3 = Control mode (0 AUTO / 1 MANUAL) [read/write]
    V4 = Pump status (0 OFF / 1 ON) [read-only feedback]
+   V5 = Soil active runtime (0-30 s) [optional live safeguard]
+   V6 = Soil cooldown remaining (0-300 s) [optional live safeguard]
+   V7 = Soil protection state (0 READY / 1 IRRIGATING / 2 COOLDOWN)
 
-   Only V0-V4 are assumed to exist. Runtime cap, cooldown,
-   firmware alert events and sensor fault flags are not exposed
-   by these datastreams, so LIVE mode marks them unavailable.
+   V0-V4 are required; V5-V7 are automatically displayed in LIVE
+   mode whenever reported by the Cloudflare Worker and firmware v2.4.
    ============================================================ */
 
 const CFG = Object.freeze({
@@ -410,6 +412,7 @@ function setCardState(card,state){
 function render(data,source){
   const temp=numberOrNull(data.v0),gap=numberOrNull(data.v1),soil=numberOrNull(data.v2);
   const modeValue=numberOrNull(data.v3),pumpValue=numberOrNull(data.v4);
+  const soilRunSec=numberOrNull(data.v5),cooldownSec=numberOrNull(data.v6),soilStateCode=numberOrNull(data.v7);
   const live=source==="LIVE";
   const alerts=[];
   let waterSafe=null;
@@ -476,11 +479,32 @@ function render(data,source){
   $("deviceState").textContent=live?"REST API":"SIMULATED";
   $("pumpSync").textContent="Last successful packet: "+(lastSuccessAt?new Date(lastSuccessAt).toLocaleTimeString():"Demo stream");
   if(live){
-    $("cooldownVal").textContent="NOT REPORTED";
-    $("runtimeVal").textContent="NOT REPORTED";
-    $("soilDemandVal").textContent=dry===null?"UNKNOWN":dry?"DRY BAND":"CLEAR";
-    $("soilProtectVal").textContent="NOT REPORTED";
-    $("safeguardNote").textContent="LIVE mode only receives V0–V4. Firmware runtime, cooldown timer, soil timeout and alert-event flags are not exposed by these five datastreams. They are deliberately shown as NOT REPORTED.";
+    const hasSafeguards=soilRunSec!==null||cooldownSec!==null||soilStateCode!==null;
+    if(hasSafeguards){
+      $("safeguardChip").textContent="V5–V7 · LIVE FIRMWARE";
+      const inCooldown=soilStateCode===2||(cooldownSec!==null&&cooldownSec>0);
+      const isIrrigating=soilStateCode===1||(!inCooldown&&soilRunSec!==null&&soilRunSec>0);
+
+      $("cooldownVal").textContent=inCooldown?(cooldownSec!==null?cooldownSec+" s":"ACTIVE"):"READY";
+      $("runtimeVal").textContent=inCooldown
+        ?"LIMIT REACHED"
+        :isIrrigating
+          ?(soilRunSec!==null?soilRunSec+" / 30 s":"ACTIVE")
+          :"IDLE";
+      $("soilDemandVal").textContent=dry===null?"UNKNOWN":(dry||isIrrigating?"ACTIVE":"CLEAR");
+      $("soilProtectVal").textContent=
+        soilStateCode===2||inCooldown?"COOLDOWN":
+        soilStateCode===1||isIrrigating?"IRRIGATING":
+        soilStateCode===0?"READY":"REPORTED";
+      $("safeguardNote").textContent="LIVE FIRMWARE TELEMETRY (V5–V7): Active soil runtime cap is 30 s followed by a strict 5-minute (300 s) cooldown. Water safety interlock (gap ≤ 19.5 cm) remains authoritative.";
+    }else{
+      $("safeguardChip").textContent="DEMO MODEL / LIVE UNAVAILABLE";
+      $("cooldownVal").textContent="NOT REPORTED";
+      $("runtimeVal").textContent="NOT REPORTED";
+      $("soilDemandVal").textContent=dry===null?"UNKNOWN":dry?"DRY BAND":"CLEAR";
+      $("soilProtectVal").textContent="NOT REPORTED";
+      $("safeguardNote").textContent="LIVE mode currently receives V0–V4 only. Create V5–V7 in Blynk and upload firmware v2.4 to stream live safeguard timers.";
+    }
   }
   showAlerts(alerts,live?"CONDITION INFERRED FROM V0–V2 · NOT FIRMWARE EVENT FLAGS":"DEMO SIMULATION · NOT REAL SENSOR DATA");
 }
@@ -597,7 +621,10 @@ async function readAll() {
     v1: numberOrNull(telemetry.V1),
     v2: numberOrNull(telemetry.V2),
     v3: numberOrNull(telemetry.V3),
-    v4: numberOrNull(telemetry.V4)
+    v4: numberOrNull(telemetry.V4),
+    v5: numberOrNull(telemetry.V5),
+    v6: numberOrNull(telemetry.V6),
+    v7: numberOrNull(telemetry.V7)
   };
 
   for (const pin of ["v0", "v1", "v2", "v3", "v4"]) {
@@ -842,7 +869,7 @@ function switchToDemo(){
   mode="demo";lastSuccessAt=0;accessRole="control";lastLoggedRole="";
   if(pollTimer)clearInterval(pollTimer);pollTimer=null;
   if(demoTimer)clearInterval(demoTimer);demoTimer=null;
-  $("demoBtn").textContent="▶ Demo: ON";$("demoBtn").className="btn cyan";
+  $("demoBtn").textContent="▶ Demo: ON";$("demoBtn").className="btn cyan";$("safeguardChip").textContent="DEMO MODEL / LIVE UNAVAILABLE";
   $("liveBtn").textContent="Connect Live";
   $("btnAuto").disabled=false;$("btnManual").disabled=false;
   $("btnAuto").onclick=()=>{demo.mode=0;log("DEMO: AUTO mode selected.","warn");stepDemo()};
@@ -870,6 +897,7 @@ function switchToLive() {
   $("cooldownVal").textContent = "NOT REPORTED";
   $("runtimeVal").textContent = "NOT REPORTED";
   $("soilProtectVal").textContent = "NOT REPORTED";
+  $("safeguardChip").textContent = "DEMO MODEL / LIVE UNAVAILABLE";
 
   $("sourceState").textContent = "LIVE";
   $("deviceState").textContent = "WAITING";
