@@ -1058,12 +1058,6 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Muatkan konfigurasi tersimpan dari sesi pelayar (jika ada)
-    const savedWorkerUrl = localStorage.getItem("aquapaddy_worker_url");
-    const savedAccessKey = sessionStorage.getItem("aquapaddy_access_key");
-    if (savedWorkerUrl) $("workerUrl").value = savedWorkerUrl;
-    if (savedAccessKey) $("accessKey").value = savedAccessKey;
-
     function logEvent(msg, level = "info") {
       const box = $("consoleStream");
       const time = new Date().toLocaleTimeString();
@@ -1081,6 +1075,51 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+    }
+
+    /**
+     * Ekstrak parameter URL (?api=... & ?key=...) untuk auto-login
+     * dan padamkan parameter daripada bar alamat pelayar selepas dibaca.
+     */
+    function bootstrapCredentialsFromUrlAndStorage() {
+      const currentUrl = new URL(window.location.href);
+      const params = currentUrl.searchParams;
+
+      const paramApi = (params.get("api") || params.get("worker") || "").trim();
+      const paramKey = (params.get("key") || params.get("token") || "").trim();
+      let hadUrlParams = false;
+
+      if (paramApi) {
+        localStorage.setItem("aquapaddy_worker_url", paramApi.replace(/\/+$/, ""));
+        params.delete("api");
+        params.delete("worker");
+        hadUrlParams = true;
+      }
+
+      if (paramKey) {
+        sessionStorage.setItem("aquapaddy_access_key", paramKey);
+        params.delete("key");
+        params.delete("token");
+        hadUrlParams = true;
+      }
+
+      // Bersihkan URL dalam bar alamat tanpa memuat semula halaman
+      if (hadUrlParams && window.history && window.history.replaceState) {
+        const cleanQuery = params.toString();
+        const cleanUrl =
+          currentUrl.pathname +
+          (cleanQuery ? `?${cleanQuery}` : "") +
+          currentUrl.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+
+      const storedApi = localStorage.getItem("aquapaddy_worker_url") || "";
+      const storedKey = sessionStorage.getItem("aquapaddy_access_key") || "";
+
+      if (storedApi) $("workerUrl").value = storedApi;
+      if (storedKey) $("accessKey").value = storedKey;
+
+      return { hadUrlParams, hasCredentials: Boolean(storedApi && storedKey) };
     }
 
     function applyAccessRole(role) {
@@ -1440,7 +1479,6 @@
           throw new Error(data.error || `HTTP ${res.status}`);
         }
 
-        // Tetapkan tahap akses ("control" atau "readonly") daripada Worker
         applyAccessRole(data.role);
 
         $("connDot").className = "pulse-dot online";
@@ -1548,8 +1586,12 @@
     });
 
     // Boot
+    const bootStatus = bootstrapCredentialsFromUrlAndStorage();
     applyAccessRole(null);
     logEvent("AQUA-PADDY Command Center v2.4 initialized.");
+    if (bootStatus.hadUrlParams) {
+      logEvent("Credentials loaded from URL link and scrubbed from address bar.", "warn");
+    }
     resetPolling();
   </script>
 </body>
