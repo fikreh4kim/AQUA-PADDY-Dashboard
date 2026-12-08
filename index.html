@@ -569,7 +569,7 @@
     /* COMMAND & ACTUATION DECK */
     .control-grid {
       display: grid;
-      grid-template-columns: 1.1fr 1.1fr 1.2fr;
+      grid-template-columns: 1.15fr 1.05fr 1.2fr;
       gap: 16px;
       margin-bottom: 18px;
     }
@@ -676,7 +676,7 @@
     /* SAFEGUARD PINS MINI-GRID (V5-V7) */
     .safeguard-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 0.95fr 0.95fr 1.35fr;
       gap: 6px;
       margin-top: 10px;
       padding-top: 10px;
@@ -684,19 +684,54 @@
     }
 
     .sg-pill {
-      padding: 6px 8px;
+      padding: 7px 6px;
       border-radius: 8px;
-      background: rgba(4, 11, 10, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(4, 11, 10, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.7rem;
       text-align: center;
+      transition: all 0.2s ease;
     }
 
     .sg-pill span {
       display: block;
       color: var(--muted);
-      font-size: 0.62rem;
+      font-size: 0.6rem;
+      margin-bottom: 2px;
+      letter-spacing: 0.03em;
+    }
+
+    .sg-pill strong {
+      display: block;
+      font-size: 0.72rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sg-pill.sg-ok {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+    }
+
+    .sg-pill.sg-active {
+      border-color: rgba(6, 182, 212, 0.45);
+      background: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+    }
+
+    .sg-pill.sg-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    .sg-pill.sg-danger {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
     }
 
     /* PRIORITY PIPELINE */
@@ -927,7 +962,7 @@
 
     <!-- ACTUATION & PRIORITY MATRIX -->
     <section class="control-grid" aria-label="Pump Actuation and Priority Matrix">
-      <!-- PUMP STATUS (V4) -->
+      <!-- PUMP STATUS (V4) & SAFEGUARDS (V5-V7) -->
       <article id="cardPump" class="glass-card">
         <div class="card-header">
           <span class="card-label">R385 12V DC Pump</span>
@@ -949,11 +984,20 @@
         <div id="pumpTag" class="status-tag tag-info">Standby</div>
         <div id="lastSyncClock" class="threshold-note" style="margin-top:8px; font-family:monospace;">Last packet: --</div>
 
-        <!-- Optional Safeguard Telemetry V5-V7 -->
+        <!-- Safeguard Telemetry V5-V7 (Human-Readable Status) -->
         <div class="safeguard-row">
-          <div class="sg-pill"><span>V5 SAFE</span><strong id="valV5">--</strong></div>
-          <div class="sg-pill"><span>V6 SAFE</span><strong id="valV6">--</strong></div>
-          <div class="sg-pill"><span>V7 SAFE</span><strong id="valV7">--</strong></div>
+          <div id="pillV5" class="sg-pill" title="V5: Reservoir Water Lockout Status">
+            <span>V5 H2O LOCK</span>
+            <strong id="valV5">--</strong>
+          </div>
+          <div id="pillV6" class="sg-pill" title="V6: Soil Irrigation 5-Minute Cooldown Timer">
+            <span>V6 SOIL CD</span>
+            <strong id="valV6">--</strong>
+          </div>
+          <div id="pillV7" class="sg-pill" title="V7: Firmware Active State Code">
+            <span>V7 SYS STATE</span>
+            <strong id="valV7">--</strong>
+          </div>
         </div>
       </article>
 
@@ -1029,6 +1073,15 @@
     const SOIL_ON = 20;
     const SOIL_OFF = 35;
 
+    // Peta terjemahan kod keadaan sistem V7
+    const SYSTEM_STATE_MAP = {
+      0: { label: "0 · STANDBY", tone: "sg-ok", desc: "System idle / normal monitoring" },
+      1: { label: "1 · COOLING", tone: "sg-active", desc: "Pump active: Thermal cooling (>= 32.0 °C)" },
+      2: { label: "2 · IRRIGATING", tone: "sg-active", desc: "Pump active: Soil irrigation (< 20%)" },
+      3: { label: "3 · MANUAL", tone: "sg-warn", desc: "Pump active: Manual override (V3 = 1)" },
+      4: { label: "4 · LOCKOUT", tone: "sg-danger", desc: "Safety lockout active (Low water or soil cooldown)" }
+    };
+
     const history = {
       temp: [],
       gap: [],
@@ -1052,7 +1105,7 @@
       pump: 0,
       v5: 0,
       v6: 0,
-      v7: 1,
+      v7: 0,
       tick: 0
     };
 
@@ -1241,6 +1294,68 @@
       arc.style.stroke = color;
     }
 
+    /**
+     * Terjemahkan nilai V5, V6, dan V7 kepada label status yang mudah dibaca
+     */
+    function formatSafeguardPins(v5Raw, v6Raw, v7Raw) {
+      // V5: Water Lockout (0 = SAFE, 1 = LOCKED)
+      const pillV5 = $("pillV5");
+      const valV5 = $("valV5");
+      if (v5Raw === null || v5Raw === undefined || Number.isNaN(Number(v5Raw))) {
+        pillV5.className = "sg-pill";
+        valV5.textContent = "N/A";
+        pillV5.title = "V5: No data available";
+      } else {
+        const isLocked = Number(v5Raw) >= 1;
+        pillV5.className = "sg-pill " + (isLocked ? "sg-danger" : "sg-ok");
+        valV5.textContent = isLocked ? "LOCKED" : "SAFE";
+        pillV5.title = isLocked
+          ? "V5 = 1: Low water lockout active (> 19.5 cm)"
+          : "V5 = 0: Reservoir water level safe";
+      }
+
+      // V6: Soil Cooldown Seconds (0 = READY, >0 = remaining seconds)
+      const pillV6 = $("pillV6");
+      const valV6 = $("valV6");
+      if (v6Raw === null || v6Raw === undefined || Number.isNaN(Number(v6Raw))) {
+        pillV6.className = "sg-pill";
+        valV6.textContent = "N/A";
+        pillV6.title = "V6: No data available";
+      } else {
+        const sec = Math.max(0, Math.round(Number(v6Raw)));
+        if (sec > 0) {
+          pillV6.className = "sg-pill sg-warn";
+          valV6.textContent = `${sec}s`;
+          pillV6.title = `V6 = ${sec}s: Soil 5-min safety lockout remaining`;
+        } else {
+          pillV6.className = "sg-pill sg-ok";
+          valV6.textContent = "READY";
+          pillV6.title = "V6 = 0s: Soil irrigation ready (no lockout)";
+        }
+      }
+
+      // V7: System State Code (0..4)
+      const pillV7 = $("pillV7");
+      const valV7 = $("valV7");
+      if (v7Raw === null || v7Raw === undefined || Number.isNaN(Number(v7Raw))) {
+        pillV7.className = "sg-pill";
+        valV7.textContent = "N/A";
+        pillV7.title = "V7: No data available";
+      } else {
+        const code = Math.round(Number(v7Raw));
+        const mapped = SYSTEM_STATE_MAP[code];
+        if (mapped) {
+          pillV7.className = "sg-pill " + mapped.tone;
+          valV7.textContent = mapped.label;
+          pillV7.title = `V7 = ${code}: ${mapped.desc}`;
+        } else {
+          pillV7.className = "sg-pill";
+          valV7.textContent = `${code} · STATE`;
+          pillV7.title = `V7 = ${code}: Custom firmware state`;
+        }
+      }
+    }
+
     function renderDashboard(telemetry, serverTimestamp = null) {
       const temp = Number(telemetry.V0);
       const gap = Number(telemetry.V1);
@@ -1368,10 +1483,8 @@
         $("cardPump").className = "glass-card";
       }
 
-      // 5. OPTIONAL SAFEGUARD PINS (V5-V7)
-      $("valV5").textContent = telemetry.V5 !== null && telemetry.V5 !== undefined ? telemetry.V5 : "N/A";
-      $("valV6").textContent = telemetry.V6 !== null && telemetry.V6 !== undefined ? telemetry.V6 : "N/A";
-      $("valV7").textContent = telemetry.V7 !== null && telemetry.V7 !== undefined ? telemetry.V7 : "N/A";
+      // 5. SAFEGUARD PINS (V5-V7) DENGAN TERJEMAHAN STATUS
+      formatSafeguardPins(telemetry.V5, telemetry.V6, telemetry.V7);
 
       // 6. PRIORITY PIPELINE MATRIX
       $("pipeP1").className = "pipe-step " + (waterSafe ? "active" : "tripped");
@@ -1411,14 +1524,33 @@
       simState.soil = Math.round(25 + Math.sin(simState.tick * 0.28) * 9);
 
       const safe = simState.gap <= MAX_WATER_GAP;
+      simState.v5 = safe ? 0 : 1;
+
       if (!safe) {
         simState.mode = 0;
         simState.pump = 0;
+        simState.v6 = 0;
+        simState.v7 = 4; // LOCKOUT
       } else if (simState.mode === 1) {
         simState.pump = 1;
+        simState.v6 = 0;
+        simState.v7 = 3; // MANUAL
       } else {
-        const demand = simState.temp >= TEMP_ON || simState.soil < SOIL_ON;
-        simState.pump = demand ? 1 : 0;
+        if (simState.temp >= TEMP_ON) {
+          simState.pump = 1;
+          simState.v6 = 0;
+          simState.v7 = 1; // COOLING
+        } else if (simState.soil < SOIL_ON) {
+          simState.pump = 1;
+          simState.v6 = 0;
+          simState.v7 = 2; // IRRIGATING
+        } else {
+          simState.pump = 0;
+          // Simulasi tempoh rehat tanah berkala untuk demonstrasi V6
+          const cycle = simState.tick % 24;
+          simState.v6 = cycle > 16 ? (24 - cycle) * 20 : 0;
+          simState.v7 = simState.v6 > 0 ? 4 : 0;
+        }
       }
 
       applyAccessRole("control");
